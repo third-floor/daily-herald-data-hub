@@ -49,6 +49,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chunking import ChunkWriter, clear_parts, read_parts  # noqa: E402
+from diary import build_diary  # noqa: E402
 
 try:
     import ftfy
@@ -692,7 +693,7 @@ WIDGET_VIEWS = {
 # ──────────────────────────────────────────────────────────────────────────
 
 def build(src_dir="data/source", out="_site", site_dir="site", max_mb: float = 20,
-          search_mb: float = 5):
+          search_mb: float = 5, diary_dir="content/diary"):
     src_dir, out = Path(src_dir), Path(out)
     max_bytes = int(max_mb * 1_000_000)
 
@@ -704,7 +705,10 @@ def build(src_dir="data/source", out="_site", site_dir="site", max_mb: float = 2
     data_out = out / "data"
     data_out.mkdir(parents=True, exist_ok=True)
 
-    # 2. merge
+    # 2. developer diary (content/diary/*.md → data/diary.json)
+    build_diary(diary_dir, out)
+
+    # 3. merge
     src_manifest, merged, stats = load_sources(src_dir)
     print(f"Merged {len(merged):,} photographs from {len(src_manifest['sources'])} source(s)")
 
@@ -786,8 +790,9 @@ def main(argv=None):
     ap.add_argument("--site", default="site", help="static site folder copied into --out first")
     ap.add_argument("--max-mb", type=float, default=20, help="hard cap per file")
     ap.add_argument("--search-mb", type=float, default=5, help="target size of search files")
+    ap.add_argument("--diary", default="content/diary", help="folder of developer-diary entries")
     a = ap.parse_args(argv)
-    build(a.source, a.out, a.site, a.max_mb, a.search_mb)
+    build(a.source, a.out, a.site, a.max_mb, a.search_mb, a.diary)
 
 
 if __name__ == "__main__":

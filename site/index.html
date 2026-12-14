@@ -48,6 +48,15 @@ a.card:hover{border-color:var(--accent);transform:translateY(-1px)}
 .bar:nth-child(even) span{display:none}
 .terms{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .terms .tag{font-size:10px}
+.header-links{margin:12px 0 0;font-size:14px}
+.header-links a{text-decoration:none}
+.header-links a:hover{text-decoration:underline}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.section-head h2{margin-bottom:4px}
+.section-head a{font-size:13px;text-decoration:none;margin-top:40px}
+.section-head a:hover{text-decoration:underline}
+.diary-card .meta{font:11px var(--mono);color:var(--muted2);letter-spacing:.04em}
+.diary-card .more{font-size:13px;color:var(--accent)}
 footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--border);color:var(--muted2);font-size:12px;line-height:1.6}
 .status{font:11px var(--mono);color:var(--muted2)}
 @media(max-width:760px){header{grid-template-columns:1fr}}
@@ -61,6 +70,7 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--border);color
       <h1>Daily Herald Data Hub</h1>
       <p class="lede">AI-generated transcriptions, structured metadata and visual-element annotations for the
         Daily Herald photographic archive, together with tools to search, explore and visualise them.</p>
+      <p class="header-links"><a href="diary/">Developer diary →</a></p>
     </div>
     <div class="stats" id="stats"><div class="status">Loading data summary…</div></div>
   </header>
@@ -83,6 +93,15 @@ footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--border);color
     <div class="card"><h3>Photographs by decade</h3><div class="bars" id="decades"></div><p style="margin-top:18px">Earliest year found in the catalogue or AI-extracted date.</p></div>
     <div class="card"><h3>Most frequent visual elements</h3><div class="terms" id="terms"></div></div>
   </div>
+
+  <section id="diarySection" hidden>
+    <div class="section-head">
+      <h2>Developer diary</h2>
+      <a href="diary/">All entries →</a>
+    </div>
+    <p class="section-note">Notes on how the hub, its data and its tools are being built.</p>
+    <div class="grid" id="diaryLatest"></div>
+  </section>
 
   <footer>
     <div id="generated"></div>
@@ -124,6 +143,7 @@ const SECTIONS = {
   metadata_v6:{title:"Structured metadata (v6)", text:"Text elements, photographers, people and places (depicted and mentioned), dates, rights and editorial details, with confidence scores and rationales."},
   visual_elements:{title:"Visual elements", text:"Objects detected on the front of each print, with bounding boxes, confidence scores and rationales."},
 };
+const DIARY_ON_HOME = 3;   // how many of the latest diary entries to show on this page
 // ──────────────────────────────────────────────────────────────────────────
 
 const $ = id => document.getElementById(id);
@@ -179,6 +199,21 @@ fetch("data/manifest.json").then(r => { if (!r.ok) throw new Error(r.status); re
   $("stats").innerHTML = `<div class="status">Data summary unavailable (data/manifest.json not found).</div>`;
   $("datasets").innerHTML = `<div class="card"><p>Run <code>scripts/build.py</code> to generate the data files.</p></div>`;
 });
+
+// Developer diary: the latest entries (built from content/diary/*.md)
+fetch("data/diary.json").then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || !d.entries || !d.entries.length) return;
+  const date = s => new Date(s + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  $("diaryLatest").innerHTML = d.entries.slice(0, DIARY_ON_HOME).map(e => `
+    <a class="card diary-card" href="diary/#${encodeURIComponent(e.id)}">
+      <div class="meta">${esc(date(e.date))} · ${e.minutes} min read</div>
+      <h3>${esc(e.title)}</h3>
+      <p>${esc(e.summary)}</p>
+      ${e.tags.length ? tagHtml(e.tags.map(t => [t])) : ""}
+      <span class="more">Read entry →</span>
+    </a>`).join("");
+  $("diarySection").hidden = false;
+}).catch(() => {});
 </script>
 </body>
 </html>

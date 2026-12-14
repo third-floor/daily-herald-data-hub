@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Developer Diary · Daily Herald Data Hub</title>
+<meta name="description" content="Notes on how the Daily Herald Data Hub, its data and its tools are being built.">
+<style>
+:root{
+  --bg:#08111f;--panel:#0d1a2b;--panel2:#101f33;--border:#294661;
+  --text:#d9ebff;--muted:#83a3c2;--muted2:#587895;--accent:#79c9ff;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:20px}
+body{margin:0;min-height:100vh;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:radial-gradient(circle at 15% 0%,rgba(41,121,255,.12),transparent 36rem),var(--bg)}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
+.back{font-size:13px;text-decoration:none}
+.back:hover{text-decoration:underline}
+header{padding:18px 0 24px;border-bottom:1px solid var(--border)}
+.eyebrow{font:11px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+h1{margin:6px 0 10px;font-size:clamp(28px,4vw,40px);letter-spacing:-.02em;line-height:1.05}
+.lede{margin:0;max-width:62ch;color:var(--muted);line-height:1.6}
+.layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;margin-top:28px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr;gap:20px}}
+
+/* sidebar */
+aside{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;padding-right:4px}
+@media(max-width:860px){aside{position:static;max-height:none}}
+.search{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--border);background:var(--panel);color:var(--text);font:inherit;font-size:14px}
+.search:focus{outline:2px solid rgba(121,201,255,.45);outline-offset:1px}
+.side-label{margin:18px 0 8px;font:10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:3px 9px;border:1px solid var(--border);border-radius:999px;background:transparent;color:var(--muted);font:11px var(--mono);cursor:pointer}
+.chip:hover{border-color:var(--accent);color:var(--text)}
+.chip[aria-pressed="true"]{background:rgba(121,201,255,.12);border-color:var(--accent);color:var(--text)}
+.toc{list-style:none;margin:0;padding:0}
+.toc .month{margin:14px 0 4px;font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted2)}
+.toc a{display:grid;grid-template-columns:44px 1fr;gap:6px;padding:5px 6px;border-radius:6px;text-decoration:none;color:var(--muted);font-size:13px;line-height:1.35}
+.toc a:hover{background:var(--panel);color:var(--text)}
+.toc a.active{background:var(--panel2);color:var(--text)}
+.toc .d{font:11px var(--mono);color:var(--muted2);padding-top:1px}
+@media(max-width:860px){.toc-wrap{display:none}}
+
+/* entries */
+.count{font:11px var(--mono);color:var(--muted2);margin-bottom:6px}
+article{padding:26px 0 34px;border-bottom:1px solid var(--border)}
+article:first-of-type{padding-top:8px}
+article.flash{animation:flash 1.6s ease}
+@keyframes flash{0%{background:rgba(121,201,255,.08)}100%{background:transparent}}
+.meta{font:11px var(--mono);color:var(--muted2);letter-spacing:.04em}
+article h2{margin:6px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.01em}
+article h2 a{color:inherit;text-decoration:none}
+article h2 a:hover .hash{opacity:1}
+.hash{opacity:0;color:var(--muted2);font-weight:400;margin-left:6px;transition:opacity .15s}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tag{padding:2px 7px;border:1px solid var(--border);border-radius:999px;font:10px var(--mono);color:var(--muted);background:none;cursor:pointer}
+.tag:hover{border-color:var(--accent);color:var(--text)}
+.prose{max-width:70ch;line-height:1.7;font-size:16px;color:#c9def3}
+.prose > :first-child{margin-top:0}
+.prose h1,.prose h2{font-size:19px;margin:28px 0 8px;color:var(--text);letter-spacing:-.005em}
+.prose h3,.prose h4{font-size:16px;margin:22px 0 6px;color:var(--text)}
+.prose p{margin:0 0 14px}
+.prose ul,.prose ol{margin:0 0 14px;padding-left:22px}
+.prose li{margin:4px 0}
+.prose strong{color:var(--text)}
+.prose code{font:13.5px var(--mono);background:var(--panel2);border:1px solid var(--border);border-radius:5px;padding:1px 5px}
+.prose pre{background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:12px 14px;overflow:auto}
+.prose pre code{background:none;border:0;padding:0}
+.prose blockquote{margin:0 0 14px;padding:4px 0 4px 14px;border-left:3px solid var(--accent);color:var(--muted)}
+.prose img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--border)}
+.prose table{border-collapse:collapse;margin:0 0 14px;font-size:14px;display:block;overflow-x:auto}
+.prose th,.prose td{border:1px solid var(--border);padding:6px 10px;text-align:left}
+.prose th{background:var(--panel)}
+.prose hr{border:0;border-top:1px solid var(--border);margin:24px 0}
+.empty{padding:40px 0;color:var(--muted);font-size:15px}
+footer{margin-top:40px;color:var(--muted2);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← Data Hub</a>
+  <header>
+    <div class="eyebrow">Daily Herald Data Hub</div>
+    <h1>Developer diary</h1>
+    <p class="lede">Notes on how the hub, its data and its tools are being built: what changed, what went wrong, and what comes next.</p>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <input class="search" id="q" type="search" placeholder="Search the diary" aria-label="Search the diary">
+      <div id="tagBox" hidden>
+        <div class="side-label">Tags</div>
+        <div class="chips" id="tags"></div>
+      </div>
+      <div class="toc-wrap">
+        <div class="side-label">Entries</div>
+        <ul class="toc" id="toc"></ul>
+      </div>
+    </aside>
+
+    <main>
+      <div class="count" id="count"></div>
+      <div id="entries"><div class="empty">Loading…</div></div>
+    </main>
+  </div>
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate = s => new Date(s + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" });
+const fmtShort = s => new Date(s + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const fmtMonth = s => new Date(s + "T12:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+
+let entries = [];
+const state = { q: "", tag: "" };
+
+function render() {
+  const q = state.q.trim().toLowerCase();
+  const shown = entries.filter(e =>
+    (!state.tag || e.tags.includes(state.tag)) &&
+    (!q || e._text.includes(q)));
+
+  $("count").textContent = (state.tag || q)
+    ? `${shown.length} of ${entries.length} entries${state.tag ? ` tagged “${state.tag}”` : ""}${q ? ` matching “${state.q.trim()}”` : ""}`
+    : `${entries.length} entr${entries.length === 1 ? "y" : "ies"}`;
+
+  $("entries").innerHTML = shown.length ? shown.map(e => `
+    <article id="${esc(e.id)}">
+      <div class="meta">${esc(fmtDate(e.date))} · ${e.minutes} min read</div>
+      <h2><a href="#${esc(e.id)}">${esc(e.title)}<span class="hash" aria-hidden="true">#</span></a></h2>
+      ${e.tags.length ? `<div class="tags">${e.tags.map(t => `<button class="tag" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</div>` : ""}
+      <div class="prose">${e.html}</div>
+    </article>`).join("")
+    : `<div class="empty">${entries.length ? "No entries match." : "No diary entries yet."}</div>`;
+
+  let month = "";
+  $("toc").innerHTML = shown.map(e => {
+    const m = fmtMonth(e.date);
+    const head = m !== month ? `<li class="month">${esc(m)}</li>` : "";
+    month = m;
+    return `${head}<li><a href="#${esc(e.id)}" data-id="${esc(e.id)}"><span class="d">${esc(fmtShort(e.date))}</span><span>${esc(e.title)}</span></a></li>`;
+  }).join("");
+
+  document.querySelectorAll("#tags .chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.tag === state.tag)));
+}
+
+function setTag(tag) {
+  state.tag = state.tag === tag ? "" : tag;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function goToHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id) return;
+  let el = document.getElementById(id);
+  if (!el && (state.tag || state.q)) { state.tag = ""; state.q = ""; $("q").value = ""; render(); el = document.getElementById(id); }
+  if (!el) return;
+  el.scrollIntoView({ block: "start" });
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+}
+
+// highlight the entry currently on screen in the list
+const observer = "IntersectionObserver" in window ? new IntersectionObserver(items => {
+  items.forEach(it => {
+    if (!it.isIntersecting) return;
+    document.querySelectorAll("#toc a").forEach(a => a.classList.toggle("active", a.dataset.id === it.target.id));
+  });
+}, { rootMargin: "0px 0px -70% 0px" }) : null;
+function observe() { if (observer) { observer.disconnect(); document.querySelectorAll("article").forEach(a => observer.observe(a)); } }
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tag]");
+  if (t) { e.preventDefault(); setTag(t.dataset.tag); observe(); }
+});
+let timer;
+$("q").addEventListener("input", e => {
+  clearTimeout(timer);
+  timer = setTimeout(() => { state.q = e.target.value; render(); observe(); }, 200);
+});
+window.addEventListener("hashchange", goToHash);
+
+fetch("../data/diary.json").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  entries = (d.entries || []).map(e => ({ ...e, _text: (e.title + " " + e.tags.join(" ") + " " + e.html.replace(/<[^>]+>/g, " ")).toLowerCase() }));
+  const tagCounts = {};
+  entries.forEach(e => e.tags.forEach(t => { tagCounts[t] = (tagCounts[t] || 0) + 1; }));
+  const tags = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a] || a.localeCompare(b));
+  if (tags.length) {
+    $("tagBox").hidden = false;
+    $("tags").innerHTML = tags.map(t => `<button class="chip" data-tag="${esc(t)}" aria-pressed="false">${esc(t)} · ${tagCounts[t]}</button>`).join("");
+  }
+  render();
+  observe();
+  if (entries.length) $("foot").textContent = `Latest entry ${fmtDate(entries[0].date)}.`;
+  requestAnimationFrame(goToHash);
+}).catch(() => {
+  $("entries").innerHTML = `<div class="empty">The diary couldn't be loaded.</div>`;
+});
+</script>
+</body>
+</html>
