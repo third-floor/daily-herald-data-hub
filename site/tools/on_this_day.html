@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.js"></script>
 <style>
 
 :root{
@@ -2128,6 +2128,10 @@ function jumpToOnThisDay(month, day){
 }
 
 function renderStatistics(container){
+  if(typeof Chart === "undefined"){
+    container.innerHTML = '<div class="error-banner" style="display:block">The charting library (Chart.js) could not be loaded, so the statistics can\u2019t be drawn. Check your connection or any content blocker, then reload the page.</div>';
+    return;
+  }
   const data = buildStatisticsData();
   const busiestDay = data.monthDayCounts.slice().sort(function(a,b){ return b.count-a.count; })[0];
   const busiestYear = data.yearCounts[0] || {year:"\u2014", count:0};
