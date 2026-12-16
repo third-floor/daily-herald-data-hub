@@ -60,8 +60,8 @@ Images are loaded individually when requested, reducing unnecessary downloads. T
 
 ## Bibliography
 
-- Belknap, Geoffrey, et al. *Communities & Crowds* Toolkit and Case Studies on *How Did We Get Here?*. *Science Museum Group Journal*, October 2024.
-- Dally-Fitzsimons, Olivia Diane. "Beyond the page: cataloguing the *Daily Herald* archive of press photographs." National Portrait Gallery, 2023 (published 23 April 2024).
-- Fife, Kirsty. "'Any More Picketing and I'll Leave': Reflections on Researching Women's Protest and Politics in the Daily Herald Archive at the National Science and Media Museum." *Social History Curators Group Journal*, vol. 42.
-- Hughes, Damian. "Rural Labour: Photographic Representation of the English Countryside in the 1930s Socialist Press." *History of Photography* 35, no. 1 (2011): 59–75.
-- Nolan, Michael. "An Egalitarian Gaze: Photographic Representations of Working People in Britain, 1919–1939." PhD thesis, University of Huddersfield, February 2020.
+- Belknap, Geoffrey, et al. *Communities & Crowds* Toolkit and Case Studies on *How Did We Get Here?*. *Science Museum Group Journal*, October 2024. [https://journal.sciencemuseum.ac.uk/article/communities-and-crowds/](https://journal.sciencemuseum.ac.uk/article/communities-and-crowds/)
+- Dally-Fitzsimons, Olivia Diane. "Beyond the page: cataloguing the *Daily Herald* archive of press photographs." National Portrait Gallery, 2023 (published 23 April 2024). [https://www.npg.org.uk/blog/blog-container/beyond-the-page-cataloguing-daily-herald-press-photos](https://www.npg.org.uk/blog/blog-container/beyond-the-page-cataloguing-daily-herald-press-photos)
+- Fife, Kirsty. "'Any More Picketing and I'll Leave': Reflections on Researching Women's Protest and Politics in the Daily Herald Archive at the National Science and Media Museum." *Social History Curators Group Journal*, vol. 42. [https://shcg.org.uk/resource/volume-42/](https://shcg.org.uk/resource/volume-42/)
+- Hughes, Damian. "Rural Labour: Photographic Representation of the English Countryside in the 1930s Socialist Press." *History of Photography* 35, no. 1 (2011): 59–75. [https://doi.org/10.1080/03087298.2010.511486](https://doi.org/10.1080/03087298.2010.511486)
+- Nolan, Michael. "An Egalitarian Gaze: Photographic Representations of Working People in Britain, 1919–1939." PhD thesis, University of Huddersfield, February 2020. [https://ethos.bl.uk/concern/thesis_or_dissertations/822149](https://ethos.bl.uk/concern/thesis_or_dissertations/822149)
