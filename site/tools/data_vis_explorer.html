@@ -216,6 +216,39 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   }
 }
 
+/* ── 18 Dec: filters, paging, export, links, phone layout ── */
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-bottom:8px}
+.filters label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.filters .wide{grid-column:1/-1}
+.filters select,.filters input{font:inherit;font-size:12px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--text);padding:4px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface2);width:100%;min-width:0}
+.filter-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mini-btn{font-size:11px;padding:3px 9px;border-radius:var(--radius);border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer}
+.mini-btn:hover{background:var(--surface2);border-color:var(--border2)}
+.mini-btn.primary{color:var(--purple);border-color:var(--purple-b);background:var(--purple-l)}
+.list-count{font-size:11px;color:var(--text3);padding:4px 8px}
+.more-btn{display:block;width:calc(100% - 4px);margin:6px 2px 10px;padding:7px;font-size:12px;border-radius:var(--radius);border:1px dashed var(--border2);background:transparent;color:var(--purple);cursor:pointer}
+.more-btn:hover{background:var(--purple-l)}
+.copy-note{font-size:10px;color:var(--green);margin-left:6px}
+.ep-actions{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.conn-diagram line{pointer-events:none}
+.detail-tools{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.img-full-link{font-size:10px;display:block;margin-top:3px}
+
+@media (max-width: 900px){
+  .app{height:auto;min-height:100vh;overflow:visible}
+  .header{flex-wrap:wrap;padding:10px 12px}
+  .search-wrap{order:3;flex-basis:100%;max-width:none}
+  .stats-bar{flex-wrap:wrap;gap:8px}
+  .panels{height:auto;overflow:visible}
+  .panels.catalogue-layout,.panels.network-layout{grid-template-columns:1fr}
+  .sidebar{border-right:0;border-bottom:1px solid var(--border);max-height:70vh}
+  .main-content{padding:12px}
+  .right-panel,.net-right{border-left:0;border-top:1px solid var(--border);max-height:none}
+  .net-sidebar{border-right:0;border-bottom:1px solid var(--border)}
+  #network-canvas{height:60vh;min-height:320px}
+  .detail-img-wrap{flex-direction:column}
+}
+
 /* ── Load screen ── */
 #load-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:9999;transition:opacity .3s}
 #load-screen.hidden{opacity:0;pointer-events:none}
@@ -315,8 +348,40 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-seri
   <div id="tab-catalogue" class="panels catalogue-layout">
     <aside class="sidebar">
       <div class="sidebar-head">
-        <h2>Filter by subject</h2>
-        <div class="filter-pills" id="filter-pills"></div>
+        <h2>Filter photographs</h2>
+        <div class="filters">
+          <label>Decade
+            <select id="f-decade" onchange="setFacet('decade', this.value)"><option value="">Any</option></select>
+          </label>
+          <label>Section
+            <select id="f-has" onchange="setFacet('has', this.value)">
+              <option value="">Any</option>
+              <option value="people">People named</option>
+              <option value="places">Places named</option>
+              <option value="nodate">No date</option>
+            </select>
+          </label>
+          <label class="wide">Photographer
+            <input id="f-ph" list="dl-ph" placeholder="Any photographer" autocomplete="off"
+              onchange="setFacet('ph', this.value)" onkeydown="if(event.key==='Enter'){setFacet('ph', this.value)}">
+          </label>
+          <label class="wide">Place (depicted or mentioned)
+            <input id="f-place" list="dl-place" placeholder="Any place" autocomplete="off"
+              onchange="setFacet('place', this.value)" onkeydown="if(event.key==='Enter'){setFacet('place', this.value)}">
+          </label>
+          <datalist id="dl-ph"></datalist>
+          <datalist id="dl-place"></datalist>
+        </div>
+        <div class="filter-actions">
+          <button class="mini-btn" onclick="clearFacets()">Clear filters</button>
+          <button class="mini-btn primary" onclick="exportCsv()" title="Download the photographs currently listed as a CSV file">Export CSV</button>
+          <button class="mini-btn" onclick="copyLink()" title="Copy a link that reopens this view">Copy link</button>
+          <span class="copy-note" id="copy-note" hidden>Link copied</span>
+        </div>
+        <div id="subject-box" style="display:none;margin-top:8px">
+          <h2 style="margin-bottom:6px">Subject</h2>
+          <div class="filter-pills" id="filter-pills"></div>
+        </div>
       </div>
       <div class="record-list" id="record-list"></div>
     </aside>
@@ -437,10 +502,16 @@ function cancelScheduledSearch() {
 
 // The actual search execution — called by the debounce timer, Enter, or the button.
 function runSearch() {
-  const q = (document.getElementById('global-search').value || '').toLowerCase().trim();
+  const q = norm(document.getElementById('global-search').value || '').trim();
   searchQ = q;
+  listShown = LIST_PAGE;
   applyFilters();
   if(activeTab === 'network') updateNetSearch(q);
+}
+
+// Accent- and case-insensitive text: "Jarché" and "JARCHE" both become "jarche".
+function norm(s) {
+  return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
 // Legacy alias kept so any inline oninput="onSearch()" calls still work
@@ -544,6 +615,8 @@ function initApp(data) {
   activeFilter = null;
   searchQ      = '';
   filteredRecs = [];
+  facets       = {decade:'', ph:'', place:'', has:''};
+  listShown    = LIST_PAGE;
   netInit      = false;
   netNodes     = []; netEdges = []; netNodeMap = {};
   document.getElementById('global-search').value = '';
@@ -554,8 +627,14 @@ function initApp(data) {
     </div>`;
 
   dbg('Rendering…');
+  buildFacetIndexes();
   initFilterPills();
+  initFacetControls();
+  applyHashState();
   applyFilters();
+  if(pendingSelect && recById[pendingSelect]) selectRecord(pendingSelect);
+  pendingSelect = null;
+  switchTab(activeTab);
 
   dbg('Done — hiding load screen');
   const ls = document.getElementById('load-screen');
@@ -709,27 +788,114 @@ function switchTab(tab) {
   document.getElementById('tab-catalogue').style.display = tab==='catalogue' ? '' : 'none';
   document.getElementById('tab-network').style.display  = tab==='network'   ? '' : 'none';
   if(tab==='network') initNetwork();
+  writeHashState();
 }
 
 // ─── Filter + search ─────────────────────────────────────────────
+let facets = {decade:'', ph:'', place:'', has:''};
+let pendingSelect = null;
+const LIST_PAGE = 60;
+let listShown = LIST_PAGE;
+const entityPhotos = {};          // "type::name" -> Set of record ids (for the entity popup)
+const phCanon = {}, placeCanon = {};   // normalised name -> most common spelling
+
+function recYear(r) {
+  const di = r.date_info || {};
+  const cands = [r.date].concat(Array.isArray(di.date_standardised) ? di.date_standardised : [di.date_standardised]);
+  for(const c of cands) {
+    const m = String(c || '').match(/\b(1[89]\d{2}|20[0-2]\d)\b/);
+    if(m) return +m[1];
+  }
+  return null;
+}
+
+// One pass over the records: search text, decade, photographer/place keys, entity index.
+function buildFacetIndexes() {
+  Object.keys(entityPhotos).forEach(k => delete entityPhotos[k]);
+  const phCounts = {}, placeCounts = {}, spell = {};
+  const bump = (store, key, label) => {
+    store[key] = (store[key] || 0) + 1;
+    spell[key] = spell[key] || {};
+    spell[key][label] = (spell[key][label] || 0) + 1;
+  };
+  records.forEach(r => {
+    r.te = Array.isArray(r.te) ? r.te : [];
+    ['photographers','depicted','mentioned','places_dep','places_men','subjects','rights'].forEach(k => { if(!Array.isArray(r[k])) r[k] = []; });
+    r._year = recYear(r);
+    r._decade = r._year ? Math.floor(r._year / 10) * 10 : null;
+    r._ph = new Set(); r._place = new Set();
+    r.photographers.forEach(p => { if(p.name){ const k = norm(p.name).trim(); r._ph.add(k); } });
+    r._ph.forEach(k => bump(phCounts, 'ph:' + k, (r.photographers.find(p => norm(p.name).trim() === k) || {}).name));
+    r.places_dep.concat(r.places_men).forEach(p => { if(p.name) r._place.add(norm(p.name).trim()); });
+    r._place.forEach(k => bump(placeCounts, 'pl:' + k, (r.places_dep.concat(r.places_men).find(p => norm(p.name).trim() === k) || {}).name));
+    (photoEntityAll[r.id] || []).forEach(e => {
+      const key = e._type + '::' + (e.name || e.term || '');
+      (entityPhotos[key] = entityPhotos[key] || new Set()).add(r.id);
+    });
+    const ed = r.editorial || {};
+    r._search = norm([
+      r.id, r.uid, r.title, r.date, r.activity,
+      ...r.te.map(t => t.text),
+      ...r.photographers.map(p => p.name), ...r.depicted.map(p => p.name), ...r.mentioned.map(p => p.name),
+      ...r.places_dep.map(p => p.name), ...r.places_men.map(p => p.name), ...r.subjects.map(s => s.term),
+      ...r.rights.map(x => x.holder), ed.story_or_series_title, ed.publication_name, ed.caption_reference_codes,
+    ].filter(Boolean).join(' \u0001 '));
+  });
+  const best = key => Object.entries(spell[key]).sort((a, b) => b[1] - a[1])[0][0];
+  Object.keys(phCanon).forEach(k => delete phCanon[k]);
+  Object.keys(placeCanon).forEach(k => delete placeCanon[k]);
+  facetLists = {
+    ph: Object.entries(phCounts).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const lbl = best(k); phCanon[k.slice(3)] = lbl; return [lbl, n]; }),
+    place: Object.entries(placeCounts).sort((a, b) => b[1] - a[1]).map(([k, n]) => { const lbl = best(k); placeCanon[k.slice(3)] = lbl; return [lbl, n]; }),
+  };
+}
+let facetLists = {ph: [], place: []};
+
+function initFacetControls() {
+  const decades = {};
+  records.forEach(r => { if(r._decade) decades[r._decade] = (decades[r._decade] || 0) + 1; });
+  document.getElementById('f-decade').innerHTML = '<option value="">Any</option>' +
+    Object.keys(decades).sort().map(d => `<option value="${d}">${d}s (${decades[d].toLocaleString()})</option>`).join('');
+  // datalists: the 1,500 most frequent names keep the dropdown responsive
+  document.getElementById('dl-ph').innerHTML = facetLists.ph.slice(0, 1500).map(([l, n]) => `<option value="${esc(l)}">${n.toLocaleString()} photos</option>`).join('');
+  document.getElementById('dl-place').innerHTML = facetLists.place.slice(0, 1500).map(([l, n]) => `<option value="${esc(l)}">${n.toLocaleString()} photos</option>`).join('');
+  document.getElementById('subject-box').style.display = topSubjects.length ? '' : 'none';
+}
+
+function setFacet(name, value) {
+  facets[name] = (value || '').trim();
+  listShown = LIST_PAGE;
+  applyFilters();
+}
+
+function clearFacets() {
+  facets = {decade:'', ph:'', place:'', has:''};
+  ['f-decade','f-has','f-ph','f-place'].forEach(id => document.getElementById(id).value = '');
+  activeFilter = null;
+  document.querySelectorAll('.fpill').forEach((p, i) => p.classList.toggle('on', i === 0));
+  document.getElementById('global-search').value = '';
+  searchQ = '';
+  listShown = LIST_PAGE;
+  applyFilters();
+}
+
 function applyFilters() {
+  const ph = norm(facets.ph).trim(), place = norm(facets.place).trim();
+  const dec = facets.decade ? +facets.decade : null;
   filteredRecs = records.filter(r => {
     if(activeFilter && !r.subjects.some(s => s.term===activeFilter)) return false;
+    if(dec && r._decade !== dec) return false;
+    if(ph && !r._ph.has(ph)) return false;
+    if(place && !r._place.has(place)) return false;
+    if(facets.has === 'people' && !(r.depicted.length || r.mentioned.length)) return false;
+    if(facets.has === 'places' && !r._place.size) return false;
+    if(facets.has === 'nodate' && r._year) return false;
     if(!searchQ) return true;
-    const haystack = [
-      r.id, r.title, r.date, r.activity,
-      ...r.te.map(t=>t.text),
-      ...(r.photographers||[]).map(p=>p.name),
-      ...(r.depicted||[]).map(p=>p.name),
-      ...(r.mentioned||[]).map(p=>p.name),
-      ...(r.places_dep||[]).map(p=>p.name),
-      ...(r.places_men||[]).map(p=>p.name),
-      ...(r.subjects||[]).map(s=>s.term),
-    ].join(' ').toLowerCase();
-    return haystack.includes(searchQ);
+    return r._search.includes(searchQ);
   });
-  document.getElementById('stat-count').textContent = filteredRecs.length;
+  document.getElementById('stat-count').textContent = filteredRecs.length.toLocaleString();
   renderRecordList();
+  writeHashState();
 }
 
 // ─── Filter pills ─────────────────────────────────────────────────
@@ -751,6 +917,7 @@ function initFilterPills() {
 }
 function setFilter(term, pill) {
   activeFilter = term;
+  listShown = LIST_PAGE;
   document.querySelectorAll('.fpill').forEach(p => p.classList.remove('on'));
   pill.classList.add('on');
   applyFilters();
@@ -780,6 +947,11 @@ function imgLabel(url, i) {
   return i === 0 ? 'Front' : i === 1 ? 'Back' : 'View ' + (i + 1);
 }
 
+// The museum serves a smaller "medium_thumbnail" next to every "large" image.
+function thumbUrl(url) {
+  return String(url || '').replace(/\/large_(?!thumbnail)/, '/medium_thumbnail_');
+}
+
 // ─── Record list ─────────────────────────────────────────────────
 // Thumbnails in the sidebar use a placeholder element.
 // Clicking the placeholder loads that single image on demand (lazy).
@@ -792,12 +964,42 @@ function renderRecordList() {
     list.innerHTML = '<div class="empty" style="padding:30px 10px">No records match</div>';
     return;
   }
-  filteredRecs.forEach(r => {
+  // Paged: only the first `listShown` records are put on the page; "Show more" adds the next page.
+  const shown = Math.min(listShown, filteredRecs.length);
+  const head = document.createElement('div');
+  head.className = 'list-count';
+  head.textContent = `Showing ${shown.toLocaleString()} of ${filteredRecs.length.toLocaleString()} photographs`;
+  list.appendChild(head);
+  appendRecordItems(list, filteredRecs.slice(0, shown));
+  addMoreButton(list, shown);
+}
+
+function addMoreButton(list, shown) {
+  if(shown >= filteredRecs.length) return;
+  const more = document.createElement('button');
+  more.className = 'more-btn';
+  const next = Math.min(LIST_PAGE, filteredRecs.length - shown);
+  more.textContent = `Show ${next} more (${(filteredRecs.length - shown).toLocaleString()} remaining)`;
+  more.onclick = () => {
+    more.remove();
+    const from = listShown;
+    listShown = Math.min(listShown + LIST_PAGE, filteredRecs.length);
+    list.querySelector('.list-count').textContent = `Showing ${listShown.toLocaleString()} of ${filteredRecs.length.toLocaleString()} photographs`;
+    appendRecordItems(list, filteredRecs.slice(from, listShown));
+    addMoreButton(list, listShown);
+  };
+  list.appendChild(more);
+}
+
+function appendRecordItems(list, recs) {
+  const frag = document.createDocumentFragment();
+  recs.forEach(r => {
     const div = document.createElement('div');
     div.className = 'rec-item' + (selectedRec===r.id?' active':'');
+    div.dataset.id = r.id;
     div.onclick = () => selectRecord(r.id);
     const shortTitle = r.title.replace(/^A photographic print of /i,'');
-    const date = r.date ? r.date.split('-')[0] : '';
+    const date = r._year ? String(r._year) : '';
     const place = (r.places_dep[0]?.name||r.places_men[0]?.name||'').split(',')[0];
     const photographer = r.photographers[0]?.name||'';
     const firstSubject = r.subjects[0]?.term||'';
@@ -806,13 +1008,13 @@ function renderRecordList() {
     const imgs = getRecordImages(r);
     const firstImg = imgs[0] || '';
     const thumbHtml = firstImg
-      ? `<div class="rec-thumb-ph" onclick="event.stopPropagation();loadThumb(this,'${firstImg}')" title="Click to load image">📷</div>`
+      ? `<div class="rec-thumb-ph" onclick="event.stopPropagation();loadThumb(this,'${esc(firstImg)}')" title="Click to load image">📷</div>`
       : `<div class="rec-thumb-ph" style="cursor:default">📷</div>`;
 
     div.innerHTML = `
       ${thumbHtml}
       <div>
-        <div class="rec-id">${r.id}</div>
+        <div class="rec-id">${esc(r.id)}</div>
         <div class="rec-title">${esc(shortTitle)}</div>
         <div class="rec-tags">
           ${date?`<span class="rtag rtag-date">${date}</span>`:''}
@@ -821,16 +1023,24 @@ function renderRecordList() {
           ${firstSubject?`<span class="rtag rtag-subj">${esc(firstSubject)}</span>`:''}
         </div>
       </div>`;
-    list.appendChild(div);
+    frag.appendChild(div);
   });
+  list.appendChild(frag);
 }
 
 // ─── Detail view ─────────────────────────────────────────────────
 function selectRecord(id) {
+  if(!recById[id]) return;
   selectedRec = id;
-  renderRecordList();
+  document.querySelectorAll('.rec-item.active').forEach(el => el.classList.remove('active'));
+  const item = document.querySelector('.rec-item[data-id="' + CSS.escape(id) + '"]');
+  if(item) item.classList.add('active');
   renderDetail(recById[id]);
   renderConnections(recById[id]);
+  writeHashState();
+  const main = document.getElementById('main-content');
+  if(main && window.innerWidth <= 900) main.scrollIntoView({behavior:'smooth', block:'start'});
+  else if(main) main.scrollTop = 0;
 }
 
 function renderDetail(r) {
@@ -858,7 +1068,7 @@ function renderDetail(r) {
       <div class="detail-img-wrap">
         <div style="flex-shrink:0">
           <div id="detail-main-img-holder" style="width:160px">
-            <div id="detail-img-placeholder" style="width:160px;height:120px;border-radius:6px;border:1px solid var(--border);background:var(--surface3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer" onclick="loadDetailMainImg('${mainSrc}',this)">
+            <div id="detail-img-placeholder" style="width:160px;height:120px;border-radius:6px;border:1px solid var(--border);background:var(--surface3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer" onclick="loadDetailMainImg('${esc(mainSrc)}',this)">
               <span style="font-size:24px">📷</span>
               <span class="img-load-btn">Load ${mainLabel}</span>
             </div>
@@ -868,7 +1078,7 @@ function renderDetail(r) {
             ${imgs.map((url, i) => {
               const lbl = imgLabel(url, i);
               return `<div class="detail-img-thumb">
-                <div style="width:60px;height:44px;border-radius:4px;border:2px solid var(--border);background:var(--surface3);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px" onclick="loadDetailMainImg('${url}',null,'${lbl}')" title="Load ${lbl}">📷</div>
+                <div style="width:60px;height:44px;border-radius:4px;border:2px solid var(--border);background:var(--surface3);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px" onclick="loadDetailMainImg('${esc(url)}',null,'${lbl}')" title="Load ${lbl}">📷</div>
                 <div class="detail-img-thumb-lbl">${lbl}</div>
               </div>`;
             }).join('')}
@@ -880,7 +1090,7 @@ function renderDetail(r) {
           ${r.editorial?.story_or_series_title?`<div style="margin-bottom:4px"><strong>Story:</strong> ${esc(r.editorial.story_or_series_title)}</div>`:''}
           ${r.editorial?.publication_name?`<div style="margin-bottom:4px"><strong>Publication:</strong> ${esc(r.editorial.publication_name)}</div>`:''}
           ${imgs.length>1?`<div style="margin-bottom:4px;font-size:11px;color:var(--text3)">${imgs.length} images — click thumbnails below to switch</div>`:''}
-          <div style="margin-top:8px"><a href="${r.url}" target="_blank">View in Science Museum collection ↗</a></div>
+          <div style="margin-top:8px"><a href="${esc(r.url)}" target="_blank" rel="noopener">View in Science Museum collection ↗</a></div>
         </div>
       </div>`;
   }
@@ -890,6 +1100,10 @@ function renderDetail(r) {
       <div class="detail-id">${esc(r.uid)} &middot; ${esc(r.id)}</div>
       <div class="detail-title">${esc(shortTitle)}</div>
       ${r.activity?`<div class="detail-activity">${esc(r.activity)}</div>`:''}
+      <div class="detail-tools">
+        <button class="mini-btn" onclick="copyLink()">Copy link to this photograph</button>
+        ${r.url?`<a class="mini-btn" style="text-decoration:none" href="${esc(r.url)}" target="_blank" rel="noopener">Catalogue record ↗</a>`:''}
+      </div>
     </div>
     ${imgSectionHtml}
     <div class="detail-body">`;
@@ -966,12 +1180,21 @@ function loadDetailMainImg(src, placeholderEl, labelOverride) {
   img.alt = lbl;
   // No loading="eager" — browser default (auto) is fine since this is explicitly
   // user-triggered; we just don't force eager pre-fetching.
+  img.dataset.full = src;
   img.onerror = function() {
+    if(this.src !== this.dataset.full) { this.src = this.dataset.full; return; }
     holder.innerHTML = `<div style="width:160px;height:60px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text3);border:1px solid var(--border);border-radius:6px">Image unavailable</div>`;
   };
   holder.innerHTML = '';
-  holder.appendChild(img);
-  img.src = src;   // set src last — triggers the single network request
+  const link = document.createElement('a');
+  link.href = src; link.target = '_blank'; link.rel = 'noopener'; link.title = 'Open the full-size image';
+  link.appendChild(img);
+  holder.appendChild(link);
+  const full = document.createElement('a');
+  full.href = src; full.target = '_blank'; full.rel = 'noopener'; full.className = 'img-full-link';
+  full.textContent = 'Open full size ↗';
+  holder.appendChild(full);
+  img.src = thumbUrl(src);   // set src last — triggers the single network request
 }
 
 // Lazy load a sidebar thumbnail on click.
@@ -981,8 +1204,10 @@ function loadThumb(el, src) {
   const img = document.createElement('img');
   img.className = 'rec-thumb';
   img.alt = '';
-  img.onerror = function() { this.style.display = 'none'; };
-  img.src = src;   // set last — one request, on demand
+  // small thumbnail first; fall back to the full image if the museum has no thumbnail
+  img.onerror = function() { if(this.dataset.full && this.src !== this.dataset.full) { this.src = this.dataset.full; } else { this.style.display = 'none'; } };
+  img.dataset.full = src;
+  img.src = thumbUrl(src);   // set last — one request, on demand
   el.parentNode.replaceChild(img, el);
 }
 
@@ -991,8 +1216,9 @@ function showEntityPopup(data) {
   const d = typeof data === 'string' ? JSON.parse(data) : data;
   const color = TYPE_COLOR[d._type] || '#888';
   const typeLabel = TYPE_LABEL[d._type] || d._type;
-  const matchEntity = netInit ? netNodes.find(e => e.fullLabel === d.name && e.type === d._type) : null;
-  const sharedPhotos = matchEntity ? matchEntity.photos : [];
+  // Built from every record when the data loads, so it is right even before the network is opened.
+  const sharedPhotos = Array.from(entityPhotos[d._type + '::' + d.name] || []);
+  const facetName = d._type === 'photographer' ? 'ph' : (d._type === 'place_dep' || d._type === 'place_men') ? 'place' : '';
   const fromRef = d.from || '';
 
   let html = `<div class="entity-popup">
@@ -1008,9 +1234,11 @@ function showEntityPopup(data) {
     ${fromRef?`<div class="ep-row"><label>Derived from</label><span style="font-family:var(--mono);font-size:10px">${esc(fromRef)}</span></div>`:''}
     ${d.rat?`<div class="ep-rat"><div class="ep-rat-lbl">Rationale</div>${esc(d.rat)}</div>`:''}
     ${sharedPhotos.length>1?`<div class="ep-photos">
-      <div class="ep-photos-lbl">Appears in ${sharedPhotos.length} photographs</div>
-      <div class="ep-photo-list">
-        ${sharedPhotos.map(pid=>`<div class="ep-photo-item" onclick="selectRecord('${pid}')">${pid}</div>`).join('')}
+      <div class="ep-photos-lbl">Appears in ${sharedPhotos.length.toLocaleString()} photographs</div>
+      ${facetName?`<div class="ep-actions"><button class="mini-btn primary" data-facet="${facetName}" data-value="${esc(d.name)}" onclick="setFacetFrom(this)">${facetName === 'ph' ? 'List all photographs by ' + esc(d.name) : 'List all photographs with this place (depicted or mentioned)'}</button></div>`:''}
+      <div class="ep-photo-list" style="margin-top:6px">
+        ${sharedPhotos.slice(0, 200).map(pid=>`<div class="ep-photo-item" data-id="${esc(pid)}" onclick="selectRecord(this.dataset.id)">${esc(pid)}</div>`).join('')}
+        ${sharedPhotos.length > 200 ? `<div style="font-size:10px;color:var(--text3);padding:2px 4px">…and ${(sharedPhotos.length-200).toLocaleString()} more</div>` : ''}
       </div>
     </div>`:`<div style="font-size:10px;color:var(--text3);margin-top:8px">Unique to this photograph</div>`}
   </div>`;
@@ -1021,6 +1249,7 @@ function showEntityPopup(data) {
 }
 
 // ─── Connections diagram ──────────────────────────────────────────
+let connItems = [];
 function renderConnections(r) {
   const allEnts = photoEntityAll[r.id] || [];
   if(!allEnts.length) {
@@ -1032,6 +1261,7 @@ function renderConnections(r) {
   document.getElementById('conn-content').style.display='block';
 
   const W=290, cx=W/2;
+  connItems = [];
   const maxItems=Math.min(allEnts.length,10);
   const items=allEnts.slice(0,maxItems);
   const H=Math.max(200, 80+items.length*36+40);
@@ -1046,11 +1276,11 @@ function renderConnections(r) {
     const col = TYPE_COLOR[ent._type]||'#888';
     const name = ent.name||ent.term||'';
     const label = name.length>28?name.slice(0,27)+'…':name;
-    const data = JSON.stringify({name, _type:ent._type, conf:ent.conf||0, rat:ent.rat||'', from:ent.from||''}).replace(/"/g,'&quot;');
+    connItems[i] = {name, _type:ent._type, conf:ent.conf||0, rat:ent.rat||'', from:ent.from||'', cert:ent.cert||'', rel:ent.rel||''};
     svg+=`<line x1="${cx}" y1="66" x2="${cx}" y2="${y+8}" stroke="${col}" stroke-width="0.8" stroke-dasharray="3 2" marker-end="url(#a3)" opacity=".6"/>
-    <rect x="8" y="${y}" width="${W-16}" height="26" rx="5" fill="${col}18" stroke="${col}60" stroke-width="0.8" style="cursor:pointer" onclick='showEntityPopup("${data}")' />
-    <text x="16" y="${y+17}" font-size="9" font-weight="600" fill="${col}" font-family="system-ui,sans-serif">${esc(TYPE_LABEL[ent._type]||ent._type)}</text>
-    <text x="90" y="${y+17}" font-size="10" fill="var(--text)" font-family="system-ui,sans-serif">${esc(label)}</text>`;
+    <rect x="8" y="${y}" width="${W-16}" height="26" rx="5" fill="${col}18" stroke="${col}60" stroke-width="0.8" style="cursor:pointer" data-conn="${i}" onclick="showEntityPopup(connItems[+this.dataset.conn])" />
+    <text x="16" y="${y+17}" font-size="9" font-weight="600" fill="${col}" font-family="system-ui,sans-serif" style="pointer-events:none">${esc(TYPE_LABEL[ent._type]||ent._type)}</text>
+    <text x="90" y="${y+17}" font-size="10" fill="var(--text)" font-family="system-ui,sans-serif" style="pointer-events:none">${esc(label)}</text>`;
   });
 
   if(allEnts.length>maxItems) {
@@ -1072,6 +1302,7 @@ let activeTypes=new Set(['photographer','depicted','mentioned','place_dep','plac
 let simRunning=false, simAlpha=1, simFrame=null;
 
 let forceRepulsion=300, forceLinkDist=60, forceSeparation=0, labelMinR=6, minPhotos=2;
+const NET_START_NODES = 500;
 
 const TYPE_ORDER=['photographer','depicted','mentioned','place_dep','place_men','subject'];
 function typeCentroidTarget(type) {
@@ -1099,7 +1330,7 @@ function applyMinPhotosFilter() {
   netNodes.forEach(n => { n.visible = activeTypes.has(n.type) && n.count >= minPhotos; });
   const vis = netNodes.filter(n=>n.visible).length;
   const hint = document.getElementById('hint-minphotos');
-  if(hint) hint.textContent = `${vis} ${vis===1?'entity':'entities'} visible`;
+  if(hint) hint.textContent = `${vis.toLocaleString()} ${vis===1?'entity':'entities'} visible` + (vis > 2000 ? ' — large networks move slowly' : '');
   heatSimulation(0.4);
 }
 
@@ -1125,6 +1356,8 @@ function reheatSimulation() { scatterNodes(); simAlpha=1; if(!simRunning) startS
 function startSim() { simRunning=true; simTick(); }
 
 function simTick() {
+  netTicks++;
+  if(netAutoFit && (netTicks===90 || simAlpha<0.005)) { netAutoFit=false; fitView(); }
   if(simAlpha<0.005){simRunning=false;drawNetwork();return;}
   simAlpha*=0.97;
   const cooling=simAlpha;
@@ -1132,7 +1365,9 @@ function simTick() {
   const n=visNodes.length;
   if(n===0){simRunning=false;return;}
 
-  const repStr = forceRepulsion / Math.max(1, n);
+  // Repulsion no longer shrinks as the network grows (it used to be divided by the
+  // number of nodes, so large networks collapsed into one overlapping ball).
+  const repStr = forceRepulsion * 6;
   const maxDisp = forceLinkDist * 2 + 20;
 
   for(let i=0;i<n;i++) {
@@ -1144,6 +1379,9 @@ function simTick() {
       const f=repStr/d2, fx=dx/d*f, fy=dy/d*f;
       a.vx+=fx; a.vy+=fy;
       if(!b.pinned){b.vx-=fx; b.vy-=fy;}
+      // keep circles from sitting on top of each other
+      const minD=nodeRadius(a)+nodeRadius(b)+3;
+      if(d<minD){ const push=(minD-d)*0.5, px=dx/d*push, py=dy/d*push; a.vx+=px; a.vy+=py; if(!b.pinned){b.vx-=px; b.vy-=py;} }
     }
   }
 
@@ -1166,7 +1404,7 @@ function simTick() {
     });
   }
 
-  const gravStr = 0.01 + Math.min(n/5000, 0.04);
+  const gravStr = 0.006;
   visNodes.forEach(nd => {
     if(nd.pinned) return;
     nd.vx -= nd.x * gravStr; nd.vy -= nd.y * gravStr;
@@ -1202,11 +1440,16 @@ function fitView() {
   drawNetwork();
 }
 
+let netAutoFit=false, netTicks=0;
 function initNetwork() {
   if(netInit) return;
   netInit=true;
   buildNetworkData();
   startCanvas();
+  // The layout is centred on (0,0): start with that point in the middle of the canvas
+  // (it used to sit in the top-left corner), then fit the view once the layout settles.
+  camScale=1; camX=netCanvas.width/2; camY=netCanvas.height/2;
+  netAutoFit=true; netTicks=0;
   scatterNodes();
   simAlpha=1;
   startSim();
@@ -1218,10 +1461,12 @@ function buildNetworkData() {
     const name = (rawName||'').trim();
     if(!name || name==='None' || name==='nan') return;
     const key = type+'::'+name;
-    if(!entMap[key]) entMap[key] = {key, type, label:name, photos:[], instances:[], count:0};
-    entMap[key].photos.push(photoId);
-    entMap[key].instances.push({photo_id:photoId, photo_title:photoTitle, conf:conf||0, rat:rat||'', src:src||'', ...extra});
-    entMap[key].count = new Set(entMap[key].photos).size;
+    if(!entMap[key]) entMap[key] = {key, type, label:name, photos:[], photoSet:new Set(), instances:[], count:0};
+    const ent = entMap[key];
+    ent.photos.push(photoId);
+    ent.instances.push({photo_id:photoId, photo_title:photoTitle, conf:conf||0, rat:rat||'', src:src||'', ...extra});
+    ent.photoSet.add(photoId);          // was: a new Set of all photos on every addition
+    ent.count = ent.photoSet.size;
   }
 
   records.forEach(rec => {
@@ -1270,6 +1515,21 @@ function buildNetworkData() {
     }
   });
   netEdges=Object.values(edgeMap);
+
+  // With the whole archive loaded, thousands of entities appear in 2+ photos, and the
+  // layout (which compares every pair of nodes) slows to a crawl. Start at the lowest
+  // "min. photos" that shows at most NET_START_NODES entities; the slider can go lower.
+  const counts = netNodes.filter(n => activeTypes.has(n.type)).map(n => n.count);
+  let m = Math.max(2, minPhotos);
+  while(counts.filter(c => c >= m).length > NET_START_NODES) m++;
+  if(m !== minPhotos) {
+    minPhotos = m;
+    netNodes.forEach(n => { n.visible = activeTypes.has(n.type) && n.count >= minPhotos; });
+  }
+  const slider = document.getElementById('sl-minphotos');
+  slider.max = Math.max(10, minPhotos + 20);
+  slider.value = minPhotos;
+  document.getElementById('lbl-minphotos').textContent = minPhotos === 1 ? 'all' : minPhotos;
 
   const visCount = netNodes.filter(n=>n.visible).length;
   const hint = document.getElementById('hint-minphotos');
@@ -1324,7 +1584,7 @@ function drawNetwork() {
   ctx.fillRect(0,0,W,H);
 
   const visNodes=netNodes.filter(n=>n.visible);
-  const selPhotos=selectedNode?selectedNode.instances.map(i=>i.photo_id):null;
+  const selPhotos=selectedNode?new Set(selectedNode.instances.map(i=>i.photo_id)):null;
 
   netEdges.forEach(e => {
     const a=netNodeMap[e.a], b=netNodeMap[e.b];
@@ -1341,7 +1601,7 @@ function drawNetwork() {
     if(x+r<0||x-r>W||y+r<0||y-r>H) return;
     const col=TYPE_COLOR[n.type]||'#888';
     const isSelected=n===selectedNode, isHovered=n===hoveredNode;
-    const isHighlighted=selPhotos&&n!==selectedNode&&n.instances.some(i=>selPhotos.includes(i.photo_id));
+    const isHighlighted=selPhotos&&n!==selectedNode&&n.instances.some(i=>selPhotos.has(i.photo_id));
 
     ctx.beginPath(); ctx.arc(x,y,r+(isSelected||isHovered?2:0),0,Math.PI*2);
     ctx.fillStyle=isSelected?col:col+(isDark?'99':'55');
@@ -1486,7 +1746,7 @@ function showNetEntityDetail(node) {
   Object.values(byPhoto).forEach(({pid, title, instances}) => {
     const rec = recById[pid];
     html+=`<div style="border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden">
-      <div style="padding:8px 10px;background:var(--surface2);border-bottom:1px solid var(--border);cursor:pointer" onclick="selectRecord('${pid}');switchTab('catalogue')">
+      <div style="padding:8px 10px;background:var(--surface2);border-bottom:1px solid var(--border);cursor:pointer" data-id="${esc(pid)}" onclick="switchTab('catalogue');selectRecord(this.dataset.id)">
         <div style="font-size:9px;font-family:var(--mono);color:var(--text3)">${esc(pid)}</div>
         <div style="font-size:11px;color:var(--blue);margin-top:1px">${esc(title)}…</div>
       </div>`;
@@ -1568,10 +1828,10 @@ function updateNetSearch(q) {
   const hint=document.getElementById('net-search-hint');
   if(!q) { res.innerHTML=''; hint.style.display='block'; return; }
   hint.style.display='none';
-  const ql=q.toLowerCase();
+  const ql=norm(q);
   const pool = netNodes;
   const matches = pool.filter(e =>
-    (e.fullLabel||e.label||'').toLowerCase().includes(ql) ||
+    norm(e.fullLabel||e.label||'').includes(ql) ||
     TYPE_LABEL[e.type]?.toLowerCase().includes(ql)
   ).slice(0,40);
 
@@ -1607,6 +1867,83 @@ function updateNetSearch(q) {
     };
     res.appendChild(div);
   });
+}
+
+// ─── Shareable links: #uid=…&q=…&decade=…&ph=…&place=…&has=…&subject=…&tab=network ───
+let hashReady = false;
+function writeHashState() {
+  if(!hashReady) return;
+  const p = new URLSearchParams();
+  if(selectedRec) { const r = recById[selectedRec]; p.set('uid', (r && r.uid) || selectedRec); }
+  const q = (document.getElementById('global-search').value || '').trim();
+  if(q) p.set('q', q);
+  ['decade','ph','place','has'].forEach(k => { if(facets[k]) p.set(k, facets[k]); });
+  if(activeFilter) p.set('subject', activeFilter);
+  if(activeTab === 'network') p.set('tab', 'network');
+  const hash = p.toString() ? '#' + p.toString() : '';
+  if(location.hash !== hash) history.replaceState(null, '', location.pathname + location.search + hash);
+}
+
+function applyHashState() {
+  hashReady = true;
+  const p = new URLSearchParams(location.hash.replace(/^#/, ''));
+  facets = {decade: p.get('decade') || '', ph: p.get('ph') || '', place: p.get('place') || '', has: p.get('has') || ''};
+  document.getElementById('f-decade').value = facets.decade;
+  if(document.getElementById('f-decade').value !== facets.decade) facets.decade = '';
+  document.getElementById('f-has').value = facets.has;
+  document.getElementById('f-ph').value = facets.ph;
+  document.getElementById('f-place').value = facets.place;
+  const q = p.get('q') || '';
+  document.getElementById('global-search').value = q;
+  searchQ = norm(q).trim();
+  const subj = p.get('subject');
+  if(subj && topSubjects.includes(subj)) {
+    activeFilter = subj;
+    document.querySelectorAll('.fpill').forEach(el => el.classList.toggle('on', el.textContent === subj));
+  }
+  const uid = p.get('uid');
+  if(uid) {
+    const r = records.find(x => x.uid === uid || x.id === uid);
+    if(r) pendingSelect = r.id;
+  }
+  activeTab = p.get('tab') === 'network' ? 'network' : 'catalogue';
+}
+
+function copyLink() {
+  writeHashState();
+  const note = document.getElementById('copy-note');
+  const done = () => { note.hidden = false; setTimeout(() => note.hidden = true, 1800); };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, () => window.prompt('Copy this link:', location.href));
+  else window.prompt('Copy this link:', location.href);
+}
+
+function setFacetFrom(btn) {
+  const name = btn.dataset.facet, value = btn.dataset.value;
+  if(activeTab !== 'catalogue') switchTab('catalogue');
+  document.getElementById(name === 'ph' ? 'f-ph' : 'f-place').value = value;
+  setFacet(name, value);
+}
+
+// CSV of every photograph in the current list (all pages, not only the ones shown).
+function exportCsv() {
+  const cols = ['uid','identifier','title','date','activity','photographers','people_depicted','people_mentioned',
+                'places_depicted','places_mentioned','story_or_series','publication','catalogue_url','image_urls','text_on_back'];
+  const names = a => (a || []).map(x => x.name).filter(Boolean).join('; ');
+  const cell = v => { const t = String(v == null ? '' : v); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const lines = [cols.join(',')];
+  filteredRecs.forEach(r => {
+    const ed = r.editorial || {};
+    lines.push([r.uid, r.id, r.title, r.date, r.activity, names(r.photographers), names(r.depicted), names(r.mentioned),
+      names(r.places_dep), names(r.places_men), ed.story_or_series_title, ed.publication_name, r.url,
+      getRecordImages(r).join('; '), (r.te || []).map(t => t.text).join(' | ')].map(cell).join(','));
+  });
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  const bits = [facets.decade && facets.decade + 's', facets.ph, facets.place, searchQ].filter(Boolean).join('_');
+  a.href = URL.createObjectURL(blob);
+  a.download = ('daily_herald_photographs' + (bits ? '_' + bits : '')).replace(/[^a-z0-9_]+/gi, '_').slice(0, 80) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
 // ─── Utils ────────────────────────────────────────────────────────
