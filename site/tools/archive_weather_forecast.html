@@ -181,7 +181,10 @@
     .status {
       min-height: 24px;
       margin: 0 4px 12px;
-      color: #d9eef4;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(0, 40, 63, .82);
+      color: #e8f5f8;
       font-size: .92rem;
     }
     .status.error { color: #ffd3cf; }
@@ -278,8 +281,10 @@
     }
     .headline {
       margin: 11px 0 8px;
-      font-size: clamp(2rem, 4vw, 3.65rem);
+      font-size: clamp(1.7rem, 2.9vw, 3.1rem);
       line-height: .98;
+      overflow-wrap: anywhere;
+      hyphens: auto;
       letter-spacing: -.035em;
       text-transform: uppercase;
     }
@@ -529,6 +534,23 @@
     }
     .marker-label:before { display:none; }
 
+    /* 21 Dec: theme buttons, example photographs, theme editor */
+    button.activity-card { font: inherit; color: inherit; text-align: left; cursor: pointer; border-left: 0; border-right: 0; border-bottom: 0; width: 100%; }
+    button.activity-card:hover { outline: 2px solid var(--cyan); }
+    button.activity-card.active { outline: 3px solid var(--navy); }
+    .theme-hint { margin-top: 7px; font-size: .74rem; font-weight: 800; color: var(--grey-600); }
+    .records-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .button.small { min-height: 32px; padding: 6px 11px; font-size: .85rem; }
+    .link-button { background: none; border: 0; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; cursor: pointer; }
+    .record { display: flex; gap: 12px; align-items: flex-start; }
+    .record-text { flex: 1; min-width: 0; }
+    .thumb-button { flex: 0 0 110px; height: 82px; border: 1px dashed var(--grey-300); border-radius: 6px; background: var(--grey-050); color: var(--navy); font-weight: 800; font-size: .8rem; cursor: pointer; }
+    .record-thumb { flex: 0 0 110px; width: 110px; max-height: 150px; object-fit: contain; border-radius: 6px; background: var(--grey-100); display: block; }
+    .theme-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; margin: 12px 0; }
+    .theme-rule { display: grid; gap: 5px; font-size: .88rem; }
+    .theme-rule textarea { width: 100%; font: inherit; font-size: .84rem; padding: 7px; border: 1px solid var(--grey-300); border-radius: 6px; resize: vertical; }
+    .theme-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
     @media (max-width: 980px) {
       .broadcast-grid, .lower-grid { grid-template-columns: 1fr; }
       .activity-strip { grid-template-columns: repeat(2, minmax(130px, 1fr)); }
@@ -541,6 +563,8 @@
       .outlook-grid { grid-template-columns: 1fr 1fr; }
       .headline-metrics { grid-template-columns: 1fr; }
       #map, .map-empty { height: 420px; }
+      .theme-rules { grid-template-columns: 1fr; }
+      .thumb-button, .record-thumb { flex-basis: 84px; width: 84px; }
     }
   </style>
 <script src="../assets/hub-data.js"></script>
@@ -569,7 +593,7 @@
     <section class="toolbar" aria-label="Forecast controls">
       <div class="control">
         <label for="startDate">Forecast start</label>
-        <input id="startDate" type="date" value="2026-08-03" />
+        <input id="startDate" type="date" value="" />
       </div>
 
       <div class="control">
@@ -585,6 +609,7 @@
       </div>
 
       <button class="button" id="todayButton" type="button">Start from today</button>
+      <button class="button secondary" id="copyLinkButton" type="button" title="Copy a link that opens this forecast">Copy link</button>
     </section>
 
     <div id="status" class="status" role="status" aria-live="polite">
@@ -664,10 +689,20 @@
       </article>
     </section>
 
-    <section class="panel records">
-      <div class="panel-header">Example records for the selected day</div>
+    <section class="panel records" id="recordsPanel">
+      <div class="panel-header" id="recordsHeading">Example records for the selected day</div>
       <div class="panel-body">
+        <div id="recordsTools" class="records-tools"></div>
         <div id="recordsList" class="records-list"></div>
+      </div>
+    </section>
+
+    <section class="panel technical">
+      <div class="panel-body">
+        <details id="themeRulesPanel">
+          <summary>Theme rules — edit the keywords behind each theme</summary>
+          <div id="themeEditor"><p class="muted">Loading…</p></div>
+        </details>
       </div>
     </section>
 
@@ -699,11 +734,11 @@
               <tr>
                 <td><code>place_gazetteer</code></td>
                 <td>Reusable mapping table: raw_place, normalized_place, display_place, region, country, latitude, longitude, place_type, confidence.</td>
-                <td>Needed for a reliable map</td>
+                <td>Optional: without it, the page uses the generated gazetteer in <code>assets/place_gazetteer_auto.json</code></td>
               </tr>
               <tr>
                 <td><code>category_map</code></td>
-                <td>Curated classification rules: match_type, match_value, primary_category, secondary_category, icon_key, colour.</td>
+                <td>Curated classification rules: match_type, match_value, primary_category, secondary_category, icon_key, colour. Rows with match_type <code>keyword</code> (as exported by the theme editor) replace the built-in keyword lists; <code>contains</code>, <code>exact</code>, <code>regex</code> and <code>title_level_1</code> rows are checked first and win outright.</td>
                 <td>Recommended</td>
               </tr>
               <tr>
@@ -736,6 +771,8 @@ const CONFIG = {
   categoryMapSheet: "category_map",
 
   maxExampleRecords: 12,
+  // Used when the hub has no place_gazetteer lookup (made by scripts/make_place_gazetteer.py).
+  autoGazetteer: "../assets/place_gazetteer_auto.json",
   mapDefaultCentre: [54.5, -3.1],
   mapDefaultZoom: 5,
 
@@ -765,51 +802,51 @@ const CONFIG = {
 const CATEGORY_DEFINITIONS = {
   "Agriculture and rural life": {
     icon: "🚜", colour: "#4f8a2f",
-    keywords: ["agriculture","agricultural","farm","farmer","farming","harvest","harvesting","reaping","crop","crops","tractor","threshing","livestock","pig","cattle","sheep","rural","thatched","thatching"]
+    keywords: ["agriculture", "agricultural", "farm", "farms", "farmer", "farmers", "farming", "harvest", "harvesting", "reaping", "crop", "crops", "tractor", "tractors", "threshing", "livestock", "pig", "pigs", "cattle", "sheep", "poultry", "dairy", "ploughing", "plough", "hop picking", "hop pickers", "orchard", "orchards", "vegetables", "allotment", "allotments", "rural", "thatched", "thatching"]
   },
   "Industry and work": {
     icon: "🏭", colour: "#0067a5",
-    keywords: ["industry","industries","industrial","factory","factories","worker","workers","workshop","manufacturing","manufacture","machinery","mine","mining","clay","pottery","depot"]
+    keywords: ["industry", "industries", "industrial", "factory", "factories", "worker", "workers", "workshop", "manufacturing", "manufacture", "machinery", "mine", "mines", "mining", "miners", "colliery", "collieries", "pit", "shipbuilding", "shipyard", "engineering", "steel", "textile", "textiles", "mill", "mills", "docks", "dockers", "clay", "pottery", "depot"]
   },
   "Politics and public life": {
     icon: "🏛️", colour: "#6a43a6",
-    keywords: ["politics","political","election","elections","labour","conservative","campaign","meeting","rally","minister","parliament","council","union","demonstration","protest"]
+    keywords: ["politics", "political", "election", "elections", "labour", "conservative", "liberal", "campaign", "meeting", "rally", "minister", "parliament", "council", "union", "trade union", "protest", "protesters", "demonstrators", "march", "marchers", "strike", "strikers", "communist", "communists", "fascist", "fascists", "voter", "voters", "polling"]
   },
   "Sport": {
     icon: "⚽", colour: "#f28c28",
-    keywords: ["sport","sports","football","cricket","tennis","boxing","race","racing","yachting","fishing competition","match","team","teams","athletics"]
+    keywords: ["sport", "sports", "football", "footballer", "cricket", "cricketer", "tennis", "boxing", "boxer", "race", "racing", "yachting", "regatta", "rowing", "golf", "golfer", "golfers", "swimming", "rugby", "athletics", "athlete", "greyhound", "derby", "wrestling", "cycling", "speedway", "skating", "fishing competition", "match", "team", "teams"]
   },
   "Transport and infrastructure": {
     icon: "🚆", colour: "#d39b00",
-    keywords: ["transport","train","railway","railways","station","road","roads","car","cars","lorry","bus","ship","boat","boats","aviation","aircraft"]
+    keywords: ["transport", "train", "trains", "railway", "railways", "station", "road", "roads", "car", "cars", "motor", "motoring", "lorry", "bus", "buses", "tram", "trams", "traffic", "ship", "ships", "liner", "boat", "boats", "aviation", "aircraft", "aeroplane", "aeroplanes", "airport", "bridge", "canal"]
   },
   "Emergency and public safety": {
     icon: "🚨", colour: "#d63a3a",
-    keywords: ["fire","fires","firefighter","firemen","police","rescue","accident","murder","crime","emergency","ambulance","disaster"]
+    keywords: ["fire", "fires", "firefighter", "firemen", "fireman", "fire brigade", "police", "policeman", "rescue", "accident", "crash", "murder", "murders", "crime", "court", "trial", "emergency", "ambulance", "disaster", "flood", "floods", "explosion", "exhumation"]
   },
   "Children and family": {
     icon: "🧒", colour: "#00a6b2",
-    keywords: ["child","children","boy","boys","girl","girls","family","families","school","paddling","camp"]
+    keywords: ["child", "children", "baby", "babies", "boy", "boys", "girl", "girls", "family", "families", "school", "schools", "schoolchildren", "pupils", "nursery", "toys", "scouts", "education", "paddling"]
   },
   "Leisure and entertainment": {
     icon: "🎭", colour: "#e7569a",
-    keywords: ["leisure","entertainment","dancing","dance","music","orchestra","holiday","holidays","fashion","fashions","theatre","cinema","seaside"]
+    keywords: ["leisure", "entertainment", "dancing", "dance", "dances", "ballroom", "music", "band", "concert", "orchestra", "singer", "holiday", "holidays", "holidaymakers", "fashion", "fashions", "hairdressing", "beauty", "theatre", "cinema", "film", "films", "actor", "actress", "television", "radio", "circus", "carnival", "pantomime", "christmas", "exhibition", "exhibitions", "show", "fair", "seaside", "beach", "bathing"]
   },
   "Animals and nature": {
     icon: "🐾", colour: "#71943f",
-    keywords: ["animal","animals","zoo","wolf","wolves","fish","bird","birds","nature","wildlife","horse","horses"]
+    keywords: ["animal", "animals", "zoo", "wolf", "wolves", "fish", "bird", "birds", "penguin", "penguins", "dog", "dogs", "cat", "cats", "lion", "lions", "tiger", "tigers", "elephant", "elephants", "monkey", "monkeys", "bear", "bears", "bees", "insects", "pony", "ponies", "horse", "horses", "flowers", "flower", "garden", "gardens", "gardening", "nature", "wildlife"]
   },
   "Royalty and ceremony": {
     icon: "👑", colour: "#7a5a00",
-    keywords: ["royal","royalty","queen","king","prince","princess","ceremony","ceremonial","visit"]
+    keywords: ["royal", "royalty", "queen", "king", "prince", "princess", "duke", "duchess", "coronation", "jubilee", "investiture", "lord mayor", "ceremony", "ceremonial"]
   },
   "Housing and community": {
     icon: "🏠", colour: "#168b8f",
-    keywords: ["housing","house","houses","home","community","park","parks","street","streets","village","town"]
+    keywords: ["housing", "house", "houses", "homes", "home", "flats", "prefabs", "council houses", "squatters", "slum", "slums", "community", "village", "shop", "shops", "shopping", "market", "church", "churches", "wedding", "weddings", "funeral", "funerals", "parks"]
   },
   "Military and wartime": {
     icon: "🎖️", colour: "#59636b",
-    keywords: ["military","army","navy","raf","war","wartime","soldier","soldiers","air force","troops"]
+    keywords: ["military", "army", "navy", "raf", "war", "wartime", "soldier", "soldiers", "sailor", "sailors", "airmen", "air force", "troops", "regiment", "barracks", "home guard", "air raid", "evacuees", "bomb", "bombs", "bombing", "warship", "battleship"]
   },
   "Other or mixed": {
     icon: "◌", colour: "#7c858c",
@@ -970,25 +1007,20 @@ function parseCompleteDate(value) {
 
   let match;
 
-  // YYYY-MM-DD
-  match = text.match(/\b(18\d{2}|19\d{2}|20\d{2})[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])\b/);
+  // YYYY-MM-DD, but not the second half of a range such as "1930-1935-10-01"
+  match = text.match(/(?<![\d-])(18\d{2}|19\d{2}|20\d{2})[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])\b/);
   if (match) {
     const date = validDate(match[1], match[2], match[3]);
     if (date) return { date, confidence: .98, ambiguous: false, method: "ISO-like date" };
   }
 
   // British archive convention DD/MM/YYYY. Flag cases where DD <= 12.
-  match = text.match(/\b(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|1[0-2])[-/.](18\d{2}|19\d{2}|20\d{2})\b/);
+  match = text.match(/(?<![\d-])(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|1[0-2])[-/.](18\d{2}|19\d{2}|20\d{2})\b/);
   if (match) {
     const date = validDate(match[3], match[2], match[1]);
     if (date) {
-      const ambiguous = Number(match[1]) <= 12;
-      return {
-        date,
-        confidence: ambiguous ? .8 : .95,
-        ambiguous,
-        method: ambiguous ? "British day/month assumption" : "British numeric date"
-      };
+      const ambiguous = Number(match[1]) <= 12 && match[1] !== match[2];
+      return { date, confidence: ambiguous ? .8 : .95, ambiguous, method: ambiguous ? "British day/month assumption" : "British numeric date" };
     }
   }
 
@@ -999,14 +1031,12 @@ function parseCompleteDate(value) {
   };
   const monthNames = Object.keys(months).join("|");
 
-  // 14 July 1959
   match = text.match(new RegExp(`\\b(0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?\\s+(${monthNames})\\.?,?\\s+(18\\d{2}|19\\d{2}|20\\d{2})\\b`, "i"));
   if (match) {
     const date = validDate(match[3], months[match[2].toLowerCase()], match[1]);
     if (date) return { date, confidence: .97, ambiguous: false, method: "Named British date" };
   }
 
-  // July 14, 1959
   match = text.match(new RegExp(`\\b(${monthNames})\\.?\\s+(0?[1-9]|[12]\\d|3[01])(?:st|nd|rd|th)?,?\\s+(18\\d{2}|19\\d{2}|20\\d{2})\\b`, "i"));
   if (match) {
     const date = validDate(match[3], months[match[1].toLowerCase()], match[2]);
@@ -1080,9 +1110,9 @@ function normalizePlaceName(rawPlace) {
 }
 
 function gazetteerCandidates(place) {
-  const full = normalizeKey(place);
-  const firstComponent = normalizeKey(clean(place).split(",")[0]);
-  return unique([full, firstComponent]);
+  // The full string first, then its first part; short-name keys only exist for
+  // gazetteer rows that give a bare name (see loadGazetteer).
+  return unique([normalizeKey(place), normalizeKey(clean(place).split(",")[0])]);
 }
 
 function matchGazetteer(place) {
@@ -1127,43 +1157,31 @@ function classifyWithCuratedRules(row, combinedText) {
 
 function classifyRecord(row) {
   if (row.explicit_category) {
-    return {
-      primary: row.explicit_category,
-      secondary: row.explicit_secondary_category,
-      source: "enriched record"
-    };
+    return { primary: row.explicit_category, secondary: row.explicit_secondary_category, source: "enriched record" };
   }
-
-  const combinedText = [
-    row.title_levels.join(" "),
-    row.title,
-    row.description,
-    row.activity_description
-  ].join(" ").toLowerCase();
-
+  const combinedText = [row.title_levels.join(" "), row.title, row.description, row.activity_description].join(" ").toLowerCase();
   const curated = classifyWithCuratedRules(row, combinedText);
   if (curated) return curated;
+  if (!themeRegex.size) compileThemeRules();
 
-  const scores = Object.entries(CATEGORY_DEFINITIONS).map(([category, definition]) => {
-    let score = 0;
-    for (const keyword of definition.keywords) {
-      const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const matches = combinedText.match(new RegExp(`\\b${escaped}\\b`, "gi"));
-      if (matches) score += matches.length;
-    }
+  const text = combinedText.replace(THEME_NOISE, " ");
+  const scores = themeScores(text);
 
-    // The first title level is often a strong controlled-term signal.
-    const topLevel = (row.title_levels[0] || "").toLowerCase();
-    if (definition.keywords.some(keyword => topLevel.includes(keyword))) score += 4;
+  // The archive folder is a strong signal: use the first folder level, or the
+  // second when the first is a broad one such as "Industry" ("Industry, Agriculture, …").
+  const levels = row.title_levels.map(l => l.toLowerCase().replace(THEME_NOISE, " "));
+  let folder = levels[0] || "";
+  if (GENERIC_FOLDERS.has(folder.trim()) && levels[1]) {
+    const second = themeScores(levels[1]);
+    if (second.size) folder = levels[1];
+  }
+  for (const category of themeScores(folder).keys()) scores.set(category, (scores.get(category) || 0) + 4);
 
-    return { category, score };
-  }).sort((a, b) => b.score - a.score);
-
+  const ranked = [...scores.entries()].sort((a, b) => b[1] - a[1]);
+  if (!ranked.length) return { primary: "Other or mixed", secondary: "", source: "browser keyword rules" };
   return {
-    primary: scores[0].score > 0 ? scores[0].category : "Other or mixed",
-    secondary: scores[1].score > 0 && scores[1].score >= scores[0].score * .55
-      ? scores[1].category
-      : "",
+    primary: ranked[0][0],
+    secondary: ranked[1] && ranked[1][1] >= ranked[0][1] * .55 ? ranked[1][0] : "",
     source: "browser keyword rules"
   };
 }
@@ -1194,31 +1212,27 @@ function loadGazetteer(workbook, rowsOverride) {
     if (!sheetName) return;
     rows = sheetRows(workbook, sheetName);
   }
-
-  for (const raw of rows) {
+  for (const raw of rows || []) {
     const rawPlace = firstValue(raw, ["raw_place", "place", "source_place"]);
     const normalized = firstValue(raw, ["normalized_place", "normalised_place", "display_place"]);
-    const latitude = numberValue(firstValue(raw, ["latitude", "lat"]));
-    const longitude = numberValue(firstValue(raw, ["longitude", "lon", "lng"]));
-
     const entry = {
       raw_place: rawPlace,
       normalized_place: normalized || rawPlace,
       display_place: firstValue(raw, ["display_place"]) || normalized || rawPlace,
+      map_place: firstValue(raw, ["map_place"]),
       region: firstValue(raw, ["region"]),
       country: firstValue(raw, ["country"]),
-      latitude,
-      longitude,
+      latitude: numberValue(firstValue(raw, ["latitude", "lat"])),
+      longitude: numberValue(firstValue(raw, ["longitude", "lon", "lng"])),
       place_type: firstValue(raw, ["place_type"]),
       confidence: firstValue(raw, ["confidence", "place_confidence"])
     };
-
-    for (const candidate of unique([
-      normalizeKey(rawPlace),
-      normalizeKey(normalized),
-      normalizeKey(entry.display_place)
-    ])) {
-      if (candidate) state.gazetteer.set(candidate, entry);
+    // The full place string is the key; the short name only when it isn't taken,
+    // so "Richmond, North Yorkshire" never borrows Richmond, London's coordinates.
+    const fullKey = normalizeKey(rawPlace);
+    if (fullKey) state.gazetteer.set(fullKey, entry);
+    for (const k of unique([normalizeKey(normalized), normalizeKey(entry.display_place)])) {
+      if (k && !state.gazetteer.has(k) && !rawPlace.includes(",")) state.gazetteer.set(k, entry);
     }
   }
 }
@@ -1228,11 +1242,9 @@ function loadCategoryRules(workbook, rowsOverride) {
   let rows = rowsOverride;
   if (!rows) {
     const sheetName = workbook && findSheetName(workbook, CONFIG.categoryMapSheet);
-    if (!sheetName) return;
-    rows = sheetRows(workbook, sheetName);
+    rows = sheetName ? sheetRows(workbook, sheetName) : [];
   }
-
-  state.categoryRules = rows
+  const all = (rows || [])
     .map(raw => ({
       match_type: clean(raw.match_type || "contains").toLowerCase(),
       match_value: clean(raw.match_value || raw.source_value || raw.pattern),
@@ -1242,17 +1254,32 @@ function loadCategoryRules(workbook, rowsOverride) {
       colour: clean(raw.colour || raw.color)
     }))
     .filter(rule => rule.match_value && rule.primary_category);
+
+  // "keyword" rows (as exported by the theme editor) replace the built-in keyword
+  // lists; the other match types are first-match overrides, as before.
+  const keywordRows = all.filter(r => r.match_type === "keyword");
+  state.categoryRules = all.filter(r => r.match_type !== "keyword");
+  state.themeRulesSource = keywordRows.length ? "category_map" : "built-in";
+  if (keywordRows.length) {
+    const lists = {};
+    for (const r of keywordRows) (lists[r.primary_category] = lists[r.primary_category] || []).push(r.match_value);
+    setThemeKeywords(lists, keywordRows);
+  } else {
+    const saved = readSavedThemeRules();
+    if (saved) { setThemeKeywords(saved); state.themeRulesSource = "edited in this browser"; }
+    else setThemeKeywords(DEFAULT_THEME_KEYWORDS);
+  }
 }
 
 function enrichRows(rawRows) {
-  return rawRows.map((raw, index) => {
+  if (!themeRegex.size) compileThemeRules();
+  const excluded = { range: 0, month: 0, year: 0, none: 0, other: 0, not_eligible: 0 };
+  const out = [];
+  rawRows.forEach((raw, index) => {
     const title = firstValue(raw, CONFIG.columns.title);
     const description = firstValue(raw, CONFIG.columns.description);
     const titleLevels = parseTitleHierarchy(title);
-
-    const explicitDate = firstValue(raw, ["resolved_date"]);
-    const dateSource = explicitDate || firstValue(raw, CONFIG.columns.rawDate);
-    const parsedDate = parseCompleteDate(dateSource);
+    const parsed = resolveForecastDate(raw);
 
     const activityDescription =
       firstValue(raw, ["activity_description"]) ||
@@ -1260,11 +1287,18 @@ function enrichRows(rawRows) {
 
     const depictedPlaces = collectPlaceStrings(firstValue(raw, CONFIG.columns.placesDepicted));
     const mentionedPlaces = collectPlaceStrings(firstValue(raw, CONFIG.columns.placesMentioned));
-    const primaryPlace = firstValue(raw, ["primary_place"]) || depictedPlaces[0] || "";
+    // The first depicted place that can be mapped; otherwise the first depicted place.
+    let gazetteer = null, primaryPlace = firstValue(raw, ["primary_place"]);
+    if (primaryPlace) gazetteer = matchGazetteer(primaryPlace);
+    else {
+      for (const p of depictedPlaces) { const g = matchGazetteer(p); if (g && g.latitude !== null) { gazetteer = g; primaryPlace = p; break; } }
+      if (!primaryPlace) primaryPlace = depictedPlaces.find(p => isSpecificPlace(p, null)) || "";
+    }
 
     const recordLat = numberValue(firstValue(raw, CONFIG.columns.latitude));
     const recordLon = numberValue(firstValue(raw, CONFIG.columns.longitude));
-    const gazetteer = primaryPlace ? matchGazetteer(primaryPlace) : null;
+    const shortPlace = clean(primaryPlace).split(",")[0];
+    const imageLinks = firstValue(raw, CONFIG.columns.imageUrl).split(/[;\n|]/).map(s => s.trim()).filter(Boolean);
 
     const row = {
       source_index: index,
@@ -1274,38 +1308,26 @@ function enrichRows(rawRows) {
       title,
       description,
       title_levels: titleLevels,
-      date: parsedDate ? parsedDate.date : null,
-      date_confidence:
-        numberValue(firstValue(raw, ["date_confidence"])) ??
-        (parsedDate ? parsedDate.confidence : null),
-      date_ambiguous:
-        firstValue(raw, ["date_ambiguous"]) !== ""
-          ? booleanValue(firstValue(raw, ["date_ambiguous"]), false)
-          : Boolean(parsedDate && parsedDate.ambiguous),
-      date_method:
-        firstValue(raw, ["date_resolution_method"]) ||
-        (parsedDate ? parsedDate.method : ""),
+      date: parsed.date || null,
+      date_confidence: numberValue(firstValue(raw, ["date_confidence"])) ?? (parsed.confidence ?? null),
+      date_ambiguous: firstValue(raw, ["date_ambiguous"]) !== ""
+        ? booleanValue(firstValue(raw, ["date_ambiguous"]), false)
+        : Boolean(parsed.ambiguous),
+      date_method: firstValue(raw, ["date_resolution_method"]) || parsed.method || "",
       activity_description: activityDescription,
       depicted_places: depictedPlaces,
       mentioned_places: mentionedPlaces,
       primary_place: primaryPlace,
-      normalized_place:
-        firstValue(raw, CONFIG.columns.normalizedPlace) ||
-        (gazetteer ? gazetteer.normalized_place : normalizePlaceName(primaryPlace)),
-      display_place:
-        (gazetteer && gazetteer.display_place) ||
-        firstValue(raw, ["display_place"]) ||
-        normalizePlaceName(primaryPlace),
-      region:
-        firstValue(raw, CONFIG.columns.region) ||
-        (gazetteer ? gazetteer.region : ""),
+      normalized_place: firstValue(raw, CONFIG.columns.normalizedPlace) || (gazetteer ? gazetteer.normalized_place : normalizePlaceName(primaryPlace)),
+      display_place: (gazetteer && gazetteer.display_place) || firstValue(raw, ["display_place"]) || shortPlace,
+      map_place: (gazetteer && (gazetteer.map_place || gazetteer.display_place)) || shortPlace,
+      region: firstValue(raw, CONFIG.columns.region) || (gazetteer ? gazetteer.region : ""),
       latitude: recordLat ?? (gazetteer ? gazetteer.latitude : null),
       longitude: recordLon ?? (gazetteer ? gazetteer.longitude : null),
-      place_confidence:
-        firstValue(raw, ["place_confidence"]) ||
-        (gazetteer ? gazetteer.confidence : ""),
+      place_confidence: firstValue(raw, ["place_confidence"]) || (gazetteer ? gazetteer.confidence : ""),
       record_url: firstValue(raw, CONFIG.columns.recordUrl),
-      image_url: firstValue(raw, CONFIG.columns.imageUrl).split(/[;\n|]/)[0].trim(),
+      image_url: imageLinks[0] || "",
+      image_links: imageLinks,
       explicit_category: firstValue(raw, CONFIG.columns.category),
       explicit_secondary_category: firstValue(raw, CONFIG.columns.secondaryCategory),
       forecast_eligible: booleanValue(firstValue(raw, CONFIG.columns.forecastEligible), true),
@@ -1314,65 +1336,81 @@ function enrichRows(rawRows) {
         : true
     };
 
+    if (!row.forecast_eligible) { excluded.not_eligible++; return; }
+    if (parsed.kind !== "full" && parsed.kind !== "noyear") { excluded[parsed.kind] = (excluded[parsed.kind] || 0) + 1; return; }
+
     const classification = classifyRecord(row);
     row.primary_category = classification.primary;
     row.secondary_category = classification.secondary;
     row.category_source = classification.source;
-
-    if (row.date) {
-      row.calendar_year = row.date.getFullYear();
-      row.calendar_month = row.date.getMonth() + 1;
-      row.calendar_day = row.date.getDate();
-      row.month_day = monthDayKey(row.date);
-    } else {
-      row.calendar_year = null;
-      row.calendar_month = null;
-      row.calendar_day = null;
-      row.month_day = "";
-    }
-
-    return row;
-  }).filter(row => row.forecast_eligible && row.date);
+    row.calendar_year = row.date ? row.date.getFullYear() : null;
+    row.calendar_month = parsed.month;
+    row.calendar_day = parsed.day;
+    row.month_day = `${String(parsed.month).padStart(2, "0")}-${String(parsed.day).padStart(2, "0")}`;
+    out.push(row);
+  });
+  state.excluded = excluded;
+  state.byMonthDay = new Map();
+  for (const row of out) {
+    if (!state.byMonthDay.has(row.month_day)) state.byMonthDay.set(row.month_day, []);
+    state.byMonthDay.get(row.month_day).push(row);
+  }
+  return out;
 }
 
 async function readWorkbookFromArrayBuffer(buffer, sourceLabel) {
-  const workbook = XLSX.read(buffer, {
-    type: "array",
-    cellDates: true
-  });
-
+  const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
   state.workbook = workbook;
   loadGazetteer(workbook);
+  state.gazetteerSource = state.gazetteer.size ? "the workbook’s place_gazetteer sheet" : "";
+  if (!state.gazetteer.size) {
+    const auto = await fetchAutoGazetteer();
+    if (auto && auto.length) { loadGazetteer(null, auto); state.gazetteerSource = "the generated place gazetteer"; }
+  }
   loadCategoryRules(workbook);
-
-  const recordsSheet =
-    findSheetName(workbook, CONFIG.recordsSheet) ||
-    workbook.SheetNames[0];
-
+  const recordsSheet = findSheetName(workbook, CONFIG.recordsSheet) || workbook.SheetNames[0];
   readRecordRows(sheetRows(workbook, recordsSheet), `“${recordsSheet}” (${sourceLabel})`);
 }
 
 // Shared by the spreadsheet loaders and the Data Hub loader.
 function readRecordRows(rawRows, sourceLabel) {
   state.rawRows = rawRows;
+  state.sourceLabel = sourceLabel;
   state.rows = enrichRows(state.rawRows);
-
+  const ex = state.excluded || {};
+  const left = rawRows.length - state.rows.length;
+  const reasons = [
+    ex.year ? `${ex.year.toLocaleString()} with a year only` : "",
+    ex.month ? `${ex.month.toLocaleString()} with a month and year only` : "",
+    ex.range ? `${ex.range.toLocaleString()} dated by a range` : "",
+    ex.none ? `${ex.none.toLocaleString()} with no date` : "",
+    ex.other ? `${ex.other.toLocaleString()} with a date that couldn’t be read` : "",
+    ex.not_eligible ? `${ex.not_eligible.toLocaleString()} marked not forecast-eligible` : ""
+  ].filter(Boolean);
+  const mappable = state.rows.filter(r => r.latitude !== null && r.longitude !== null).length;
   setStatus(
-    `Loaded ${state.rows.length.toLocaleString()} forecast-eligible dated records ` +
-    `from ${sourceLabel}. ` +
-    `${state.gazetteer.size.toLocaleString()} gazetteer keys and ` +
-    `${state.categoryRules.length.toLocaleString()} curated category rules found.`
+    `Loaded ${state.rows.length.toLocaleString()} records with a day and month from ${sourceLabel}` +
+    (left ? ` (${left.toLocaleString()} left out: ${reasons.join(", ")})` : "") + `. ` +
+    `${mappable.toLocaleString()} can be placed on the map (${state.gazetteerSource || "no gazetteer"}). ` +
+    `Themes: ${state.categoryRules.length ? state.categoryRules.length.toLocaleString() + " curated rules, then " : ""}${state.themeRulesSource === "category_map" ? "keyword rules from category_map" : state.themeRulesSource === "edited in this browser" ? "keyword rules edited in this browser" : "built-in keyword rules"}.`
   );
-
+  renderThemeEditor();
   renderAll();
 }
 
 // Data Hub: dated records, plus an optional place gazetteer and category map
 // (add them as "lookup" sources named place_gazetteer / category_map).
 function loadFromHub() {
-  return HubData.load("dates", (rows, info) => {
+  const autoGazetteer = fetchAutoGazetteer();
+  return HubData.load("dates", async (rows, info) => {
     state.workbook = null;
-    loadGazetteer(null, info.extra.place_gazetteer);
+    let gaz = info.extra.place_gazetteer;
+    state.gazetteerSource = gaz && gaz.length ? "the hub’s place gazetteer" : "";
+    if (!gaz || !gaz.length) {
+      gaz = await autoGazetteer;
+      state.gazetteerSource = gaz && gaz.length ? "the generated place gazetteer" : "";
+    }
+    loadGazetteer(null, gaz || []);
     loadCategoryRules(null, info.extra.category_map);
     readRecordRows(rows, "the Daily Herald Data Hub");
   }, { label: "dated records", optionalExtra: ["place_gazetteer", "category_map"], quietFail: true });
@@ -1409,8 +1447,12 @@ async function loadDefaultWorkbook() {
    FORECAST AGGREGATION
    ============================================================ */
 
-function rowsForMonthDay(monthDay) {
-  return state.rows.filter(row => row.month_day === monthDay);
+function rowsForMonthDay(monthDay, date) {
+  const rows = (state.byMonthDay && state.byMonthDay.get(monthDay)) || [];
+  if (monthDay === "02-28" && date && !isLeapYear(date.getFullYear())) {
+    return rows.concat((state.byMonthDay && state.byMonthDay.get("02-29")) || []);
+  }
+  return rows;
 }
 
 function countBy(rows, keyFunction) {
@@ -1441,70 +1483,49 @@ function intensityLabel(count, maximum) {
 
 function buildDayForecast(date) {
   const key = monthDayKey(date);
-  const rows = rowsForMonthDay(key);
+  const rows = rowsForMonthDay(key, date);
   const categories = countBy(rows, row => row.primary_category);
   const years = unique(rows.map(row => row.calendar_year));
   const mappedRows = rows.filter(row =>
-    row.map_eligible &&
-    row.latitude !== null &&
-    row.longitude !== null &&
-    row.display_place &&
-    row.display_place !== "45" &&
-    row.latitude >= -90 && row.latitude <= 90 &&
-    row.longitude >= -180 && row.longitude <= 180
-  );
+    row.map_eligible && row.latitude !== null && row.longitude !== null &&
+    row.latitude >= -90 && row.latitude <= 90 && row.longitude >= -180 && row.longitude <= 180);
 
+  // Places are grouped by their coordinates, so "Hyde Park" and "Olympia" (both
+  // placed at London) make one London marker that lists them.
   const locationsMap = new Map();
   for (const row of mappedRows) {
-    const placeKey = normalizeKey(row.display_place || row.normalized_place || row.primary_place);
-    if (!placeKey) continue;
-
+    const placeKey = `${row.latitude.toFixed(3)},${row.longitude.toFixed(3)}`;
     if (!locationsMap.has(placeKey)) {
-      locationsMap.set(placeKey, {
-        key: placeKey,
-        display_place: row.display_place || row.normalized_place || row.primary_place,
-        region: row.region,
-        latitude: row.latitude,
-        longitude: row.longitude,
-        rows: []
-      });
+      locationsMap.set(placeKey, { key: placeKey, display_place: row.map_place || row.display_place, region: row.region, latitude: row.latitude, longitude: row.longitude, rows: [] });
     }
     locationsMap.get(placeKey).rows.push(row);
   }
-
   const locations = [...locationsMap.values()].map(location => {
     const categoryCounts = countBy(location.rows, row => row.primary_category);
     return {
       ...location,
       count: location.rows.length,
+      places: countBy(location.rows, row => row.display_place),
       dominant_category: categoryCounts[0]?.key || "Other or mixed",
       secondary_category: categoryCounts[1]?.key || "",
       category_counts: categoryCounts
     };
   }).sort((a, b) => b.count - a.count);
 
+  const named = countBy(rows.filter(r => r.display_place), row => row.display_place);
   const dominant = categories[0]?.key || "Mixed archive activity";
   const secondary = categories[1]?.key || "";
-  const topLocation = locations[0]?.display_place || "";
-
   const maxCategoryCount = categories[0]?.count || 0;
   const categoryForecast = categories.slice(0, 5).map(item => ({
     ...item,
     intensity: intensityLabel(item.count, maxCategoryCount),
     share: rows.length ? item.count / rows.length : 0
   }));
-
   return {
-    date,
-    key,
-    rows,
-    categories,
-    categoryForecast,
-    years,
-    locations,
-    dominant,
-    secondary,
-    topLocation
+    date, key, rows, categories, categoryForecast, years, locations, named,
+    leapNote: key === "02-28" && !isLeapYear(date.getFullYear()) && rowsForMonthDay("02-29").length > 0,
+    dominant, secondary,
+    topLocation: named[0]?.key || ""
   };
 }
 
@@ -1540,22 +1561,14 @@ function generateHeadline(forecast) {
 
 function setMapMode(mode) {
   state.mapMode = mode === "heat" ? "heat" : "dots";
-
-  const dotsButton = document.getElementById("dotsModeButton");
-  const heatButton = document.getElementById("heatModeButton");
-  if (dotsButton) {
-    const active = state.mapMode === "dots";
-    dotsButton.classList.toggle("active", active);
-    dotsButton.setAttribute("aria-pressed", String(active));
+  for (const [id, m] of [["dotsModeButton", "dots"], ["heatModeButton", "heat"]]) {
+    const b = document.getElementById(id);
+    if (b) { b.classList.toggle("active", state.mapMode === m); b.setAttribute("aria-pressed", String(state.mapMode === m)); }
   }
-  if (heatButton) {
-    const active = state.mapMode === "heat";
-    heatButton.classList.toggle("active", active);
-    heatButton.setAttribute("aria-pressed", String(active));
-  }
-
-  if (state.currentForecast) {
-    renderMap(state.currentForecast);
+  if (state.currentForecast) renderMap(state.currentForecast);
+  if (state.rows.length) {
+    const startValue = document.getElementById("startDate").value;
+    writeHashState(startValue, Math.round((state.selectedDate - new Date(`${startValue}T12:00:00`)) / 86400000));
   }
 }
 
@@ -1688,155 +1701,62 @@ function initialiseMap() {
 
 function renderMap(forecast) {
   state.currentForecast = forecast;
-
   const validLocations = forecast.locations.filter(location =>
-    Number.isFinite(location.latitude) &&
-    Number.isFinite(location.longitude) &&
-    location.latitude >= -90 && location.latitude <= 90 &&
-    location.longitude >= -180 && location.longitude <= 180 &&
-    clean(location.display_place) !== "" &&
-    clean(location.display_place) !== "45"
-  );
+    Number.isFinite(location.latitude) && Number.isFinite(location.longitude) &&
+    location.latitude >= -90 && location.latitude <= 90 && location.longitude >= -180 && location.longitude <= 180);
 
   if (!validLocations.length) {
-    if (state.mapResizeObserver) {
-      state.mapResizeObserver.disconnect();
-      state.mapResizeObserver = null;
-    }
+    if (state.mapResizeObserver) { state.mapResizeObserver.disconnect(); state.mapResizeObserver = null; }
     if (state.map) {
       state.map.remove();
-      state.map = null;
-      state.mapLayer = null;
-      state.heatLayer = null;
-      state.baseLayer = null;
-      state.fallbackBaseLayer = null;
-      state.tileErrorCount = 0;
+      state.map = null; state.mapLayer = null; state.heatLayer = null; state.baseLayer = null; state.fallbackBaseLayer = null; state.tileErrorCount = 0;
     }
+    const haveGazetteer = state.gazetteer.size > 0;
     document.getElementById("mapContainer").innerHTML = `
-      <div class="map-empty">
-        <div>
-          <h3>No mappable locations yet</h3>
-          <p>
-            Add a <code>place_gazetteer</code> worksheet or record-level
-            <code>latitude</code> and <code>longitude</code> columns.
-            The rest of the forecast remains usable without them.
-          </p>
-        </div>
-      </div>`;
+      <div class="map-empty"><div>
+        <h3>${haveGazetteer ? "No mapped places on this day" : "No mappable locations yet"}</h3>
+        <p>${haveGazetteer
+          ? `None of the ${forecast.rows.length.toLocaleString()} photographs for this day names a place the gazetteer can locate.`
+          : "Add a <code>place_gazetteer</code> worksheet or record-level <code>latitude</code> and <code>longitude</code> columns. The rest of the forecast remains usable without them."}</p>
+      </div></div>`;
     document.getElementById("legend").innerHTML = "";
     return;
   }
 
   if (!state.map) initialiseMap();
   if (!state.map) return;
-
   state.mapLayer.clearLayers();
-  if (state.heatLayer) {
-    state.map.removeLayer(state.heatLayer);
-    state.heatLayer = null;
-  }
+  if (state.heatLayer) { state.map.removeLayer(state.heatLayer); state.heatLayer = null; }
 
   const maxCount = Math.max(...validLocations.map(location => location.count));
   const bounds = validLocations.map(location => [location.latitude, location.longitude]);
 
   if (state.mapMode === "heat") {
     if (typeof L.heatLayer !== "function") {
-      setStatus(
-        "The heatmap extension did not load, so the map is showing dots instead.",
-        "warning"
-      );
-      state.mapMode = "dots";
+      setStatus("The heatmap extension did not load, so the map is showing dots instead.", "warning");
       setMapMode("dots");
       return;
     }
-
-    const heatPoints = validLocations.map(location => [
-      location.latitude,
-      location.longitude,
-      Math.max(0.2, location.count / maxCount)
-    ]);
-
+    const heatPoints = validLocations.map(location => [location.latitude, location.longitude, Math.max(0.2, location.count / maxCount)]);
     state.heatLayer = L.heatLayer(heatPoints, {
-      radius: 42,
-      blur: 34,
-      maxZoom: 9,
-      minOpacity: 0.28,
-      max: 1,
-      gradient: {
-        0.10: "#2c7bb6",
-        0.25: "#00a6ca",
-        0.40: "#00ccbc",
-        0.55: "#90eb9d",
-        0.68: "#ffff8c",
-        0.80: "#f9d057",
-        0.90: "#f29e2e",
-        0.96: "#e76818",
-        1.00: "#d7191c"
-      }
+      radius: 42, blur: 34, maxZoom: 9, minOpacity: 0.28, max: 1,
+      gradient: { 0.10: "#2c7bb6", 0.25: "#00a6ca", 0.40: "#00ccbc", 0.55: "#90eb9d", 0.68: "#ffff8c", 0.80: "#f9d057", 0.90: "#f29e2e", 0.96: "#e76818", 1.00: "#d7191c" }
     }).addTo(state.map);
-
-    // Add small transparent hit targets so users can still inspect locations.
     for (const location of validLocations) {
-      const hitTarget = L.circleMarker(
-        [location.latitude, location.longitude],
-        {
-          radius: Math.max(10, 7 + 12 * Math.sqrt(location.count / maxCount)),
-          stroke: false,
-          fillOpacity: 0.01,
-          interactive: true
-        }
-      );
-
-      const categoryBreakdown = location.category_counts
-        .slice(0, 4)
-        .map(item => `${escapeHtml(item.key)}: ${item.count}`)
-        .join("<br>");
-
-      hitTarget.bindPopup(`
-        <strong>${escapeHtml(location.display_place)}</strong><br>
-        ${location.count} ${plural(location.count, "image")}<br>
-        Dominant activity: ${escapeHtml(location.dominant_category)}
-        ${categoryBreakdown ? `<hr style="border:0;border-top:1px solid #ddd">${categoryBreakdown}` : ""}
-      `);
-
-      hitTarget.addTo(state.mapLayer);
+      L.circleMarker([location.latitude, location.longitude], {
+        radius: Math.max(10, 7 + 12 * Math.sqrt(location.count / maxCount)), stroke: false, fillOpacity: 0.01, interactive: true
+      }).bindPopup(locationPopup(location)).addTo(state.mapLayer);
     }
   } else {
     for (const location of validLocations) {
       const definition = categoryDefinition(location.dominant_category);
-      const radius = 8 + 22 * Math.sqrt(location.count / maxCount);
-
-      const marker = L.circleMarker(
-        [location.latitude, location.longitude],
-        {
-          radius,
-          fillColor: definition.colour,
-          color: "#ffffff",
-          weight: 2,
-          opacity: 1,
-          fillOpacity: .77
-        }
-      );
-
-      const categoryBreakdown = location.category_counts
-        .slice(0, 4)
-        .map(item => `${escapeHtml(item.key)}: ${item.count}`)
-        .join("<br>");
-
-      marker.bindPopup(`
-        <strong>${escapeHtml(location.display_place)}</strong><br>
-        ${location.count} ${plural(location.count, "image")}<br>
-        Dominant activity: ${escapeHtml(location.dominant_category)}
-        ${categoryBreakdown ? `<hr style="border:0;border-top:1px solid #ddd">${categoryBreakdown}` : ""}
-      `);
-
+      const radius = 6 + 22 * Math.sqrt(location.count / maxCount);
+      const marker = L.circleMarker([location.latitude, location.longitude], {
+        radius, fillColor: definition.colour, color: "#ffffff", weight: 2, opacity: 1, fillOpacity: .77
+      }).bindPopup(locationPopup(location));
       if (location.count >= Math.max(2, maxCount * .45)) {
-        marker.bindTooltip(
-          `${escapeHtml(location.display_place)} · ${location.count}`,
-          { permanent: true, direction: "top", className: "marker-label", offset: [0, -radius] }
-        );
+        marker.bindTooltip(`${escapeHtml(location.display_place)} · ${location.count}`, { permanent: true, direction: "top", className: "marker-label", offset: [0, -radius] });
       }
-
       marker.addTo(state.mapLayer);
     }
   }
@@ -1844,24 +1764,11 @@ function renderMap(forecast) {
   const applyMapView = () => {
     if (!state.map) return;
     state.map.invalidateSize({ pan: false });
-    if (bounds.length === 1) {
-      state.map.setView(bounds[0], 8, { animate: false });
-    } else {
-      state.map.fitBounds(bounds, {
-        paddingTopLeft: [36, 36],
-        paddingBottomRight: [36, 36],
-        maxZoom: 8,
-        animate: false
-      });
-    }
+    if (bounds.length === 1) state.map.setView(bounds[0], 8, { animate: false });
+    else state.map.fitBounds(bounds, { paddingTopLeft: [36, 36], paddingBottomRight: [36, 36], maxZoom: 8, animate: false });
   };
-
-  requestAnimationFrame(() => {
-    applyMapView();
-    requestAnimationFrame(applyMapView);
-  });
+  requestAnimationFrame(() => { applyMapView(); requestAnimationFrame(applyMapView); });
   setTimeout(applyMapView, 180);
-
   renderMapLegend(validLocations);
 }
 
@@ -1871,10 +1778,9 @@ function renderMap(forecast) {
 
 function renderHeadline(forecast) {
   const generated = generateHeadline(forecast);
-
   document.getElementById("headlineDate").textContent = formatFullDate(forecast.date);
   document.getElementById("headline").textContent = generated.title;
-  document.getElementById("broadcastCopy").textContent = generated.copy;
+  document.getElementById("broadcastCopy").textContent = generated.copy + (forecast.leapNote ? " Photographs dated 29 February are included, as this year has no 29 February." : "");
   document.getElementById("metricImages").textContent = forecast.rows.length.toLocaleString();
   document.getElementById("metricPlaces").textContent = forecast.locations.length.toLocaleString();
   document.getElementById("metricYears").textContent = forecast.years.length.toLocaleString();
@@ -1882,31 +1788,28 @@ function renderHeadline(forecast) {
 
 function renderActivityStrip(forecast) {
   const container = document.getElementById("activityStrip");
-
   if (!forecast.categoryForecast.length) {
-    container.innerHTML = `
-      <article class="activity-card">
-        <div class="activity-name">No classified activity</div>
-        <div class="activity-count">No records were found for this day.</div>
-      </article>`;
+    container.innerHTML = `<article class="activity-card"><div class="activity-name">No classified activity</div><div class="activity-count">No records were found for this day.</div></article>`;
     return;
   }
-
   container.innerHTML = forecast.categoryForecast.map(item => {
     const definition = categoryDefinition(item.key);
+    const active = state.themeFilter === item.key;
     return `
-      <article class="activity-card" style="border-top-color:${definition.colour}">
+      <button type="button" class="activity-card theme-button${active ? " active" : ""}" data-theme="${escapeHtml(item.key)}" aria-pressed="${active}" title="Show example photographs for this theme" style="border-top-color:${definition.colour}">
         <div class="activity-icon" aria-hidden="true">${definition.icon}</div>
         <div class="activity-name">${escapeHtml(item.key)}</div>
-        <div class="activity-count">
-          ${escapeHtml(item.intensity)} · ${item.count.toLocaleString()}
-          ${plural(item.count, "image")}
-        </div>
-        <div class="meter" aria-label="${Math.round(item.share * 100)} percent of records">
-          <i style="width:${Math.max(3, item.share * 100)}%;background:${definition.colour}"></i>
-        </div>
-      </article>`;
+        <div class="activity-count">${escapeHtml(item.intensity)} · ${item.count.toLocaleString()} ${plural(item.count, "image")}</div>
+        <div class="meter" aria-label="${Math.round(item.share * 100)} percent of records"><i style="width:${Math.max(3, item.share * 100)}%;background:${definition.colour}"></i></div>
+        <div class="theme-hint">${active ? "Showing these ✓" : "Show examples"}</div>
+      </button>`;
   }).join("");
+  container.querySelectorAll(".theme-button").forEach(button => button.addEventListener("click", () => {
+    state.themeFilter = state.themeFilter === button.dataset.theme ? "" : button.dataset.theme;
+    state.recordLimit = CONFIG.maxExampleRecords;
+    renderAll();
+    if (state.themeFilter) document.getElementById("recordsPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
 }
 
 function renderOutlook(startDate) {
@@ -1942,69 +1845,48 @@ function renderOutlook(startDate) {
 
 function renderLocationRanking(forecast) {
   const container = document.getElementById("locationRanking");
-  if (!forecast.locations.length) {
-    container.innerHTML = `
-      <div class="muted">
-        No geocoded locations are available. The future
-        <code>place_gazetteer</code> sheet will populate this section.
-      </div>`;
+  if (!forecast.named.length) {
+    container.innerHTML = `<div class="muted">None of this day’s photographs names a place.</div>`;
     return;
   }
-
-  const top = forecast.locations.slice(0, 10);
+  const top = forecast.named.slice(0, 10);
   const maximum = top[0].count;
-
-  container.innerHTML = top.map(location => {
-    const definition = categoryDefinition(location.dominant_category);
+  container.innerHTML = top.map(item => {
+    const sample = forecast.rows.find(r => r.display_place === item.key);
+    const definition = categoryDefinition(countBy(forecast.rows.filter(r => r.display_place === item.key), r => r.primary_category)[0]?.key);
+    const mapped = sample && sample.latitude !== null;
     return `
       <div class="rank-row">
-        <strong>${escapeHtml(location.display_place)}</strong>
-        <span class="rank-bar">
-          <i style="width:${100 * location.count / maximum}%;background:${definition.colour}"></i>
-        </span>
-        <span>${location.count}</span>
+        <strong title="${mapped ? "" : "Not on the map: the gazetteer has no coordinates for this place"}">${escapeHtml(item.key)}${mapped ? "" : ' <span class="muted" aria-label="not mapped">◌</span>'}</strong>
+        <span class="rank-bar"><i style="width:${100 * item.count / maximum}%;background:${definition.colour}"></i></span>
+        <span>${item.count}</span>
       </div>`;
   }).join("");
 }
 
 function renderEvidence(forecast) {
   const container = document.getElementById("evidence");
-
   if (!forecast.rows.length) {
     container.innerHTML = `<div class="muted">No evidence is available for this date.</div>`;
     return;
   }
-
   const top = forecast.categoryForecast[0];
   const ambiguousCount = forecast.rows.filter(row => row.date_ambiguous).length;
-  const browserClassified = forecast.rows.filter(row => row.category_source === "browser keyword rules").length;
-  const mappedCount = forecast.rows.filter(row =>
-    row.map_eligible &&
-    row.latitude !== null &&
-    row.longitude !== null &&
-    row.display_place &&
-    row.display_place !== "45"
-  ).length;
-
+  const noYear = forecast.rows.filter(row => !row.calendar_year).length;
+  const catalogueDated = forecast.rows.filter(row => row.date_method === "catalogue date").length;
+  const keywordClassified = forecast.rows.filter(row => row.category_source === "browser keyword rules").length;
+  const other = forecast.rows.filter(row => row.primary_category === "Other or mixed").length;
+  const mappedCount = forecast.rows.filter(row => row.map_eligible && row.latitude !== null && row.longitude !== null).length;
+  const named = forecast.rows.filter(row => row.display_place).length;
   container.innerHTML = `
-    <div class="evidence-item">
-      <strong>${escapeHtml(top.key)}</strong><br>
-      ${top.count} of ${forecast.rows.length} records
-      (${Math.round(top.share * 100)}%) are assigned to this leading category.
-    </div>
-    <div class="evidence-item">
-      <strong>Classification provenance</strong><br>
-      ${browserClassified} records use provisional browser keyword rules;
-      ${forecast.rows.length - browserClassified} use curated or enriched categories.
-    </div>
-    <div class="evidence-item">
-      <strong>Location coverage</strong><br>
-      ${mappedCount} of ${forecast.rows.length} records have map coordinates.
-    </div>
-    <div class="evidence-item">
-      <strong>Date caution</strong><br>
-      ${ambiguousCount} records use a date marked as potentially ambiguous.
-    </div>`;
+    <div class="evidence-item"><strong>${escapeHtml(top.key)}</strong><br>
+      ${top.count} of ${forecast.rows.length} records (${Math.round(top.share * 100)}%) are assigned to this leading theme.</div>
+    <div class="evidence-item"><strong>How themes were assigned</strong><br>
+      ${keywordClassified} records by keyword rules (${escapeHtml(state.themeRulesSource || "built-in")}), ${forecast.rows.length - keywordClassified} by curated or enriched categories; ${other} matched no theme.</div>
+    <div class="evidence-item"><strong>Location coverage</strong><br>
+      ${named} of ${forecast.rows.length} records name a place; ${mappedCount} of them can be mapped${state.gazetteerSource ? ` using ${escapeHtml(state.gazetteerSource)}` : ""}.</div>
+    <div class="evidence-item"><strong>Date caution</strong><br>
+      ${ambiguousCount} ${plural(ambiguousCount, "record")} could fall on a different day (day and month may be swapped); ${catalogueDated} use the catalogue date because the AI found none${noYear ? `; ${noYear} have no year` : ""}${forecast.leapNote ? `; includes ${rowsForMonthDay("02-29").length} dated 29 February` : ""}.</div>`;
 }
 
 function recordRichness(row) {
@@ -2019,71 +1901,71 @@ function recordRichness(row) {
 
 function renderRecords(forecast) {
   const container = document.getElementById("recordsList");
-  if (!forecast.rows.length) {
+  const heading = document.getElementById("recordsHeading");
+  const tools = document.getElementById("recordsTools");
+  const theme = state.themeFilter && forecast.rows.some(r => r.primary_category === state.themeFilter) ? state.themeFilter : "";
+  const pool = theme ? forecast.rows.filter(r => r.primary_category === theme) : forecast.rows;
+  heading.textContent = theme ? `Example photographs — ${theme}` : "Example records for the selected day";
+  if (!pool.length) {
     container.innerHTML = `<div class="muted">No records found for this calendar day.</div>`;
+    tools.innerHTML = "";
+    state.recordRowsShown = [];
     return;
   }
-
-  const selected = [...forecast.rows]
-    .sort((a, b) => recordRichness(b) - recordRichness(a))
-    .slice(0, CONFIG.maxExampleRecords);
-
-  container.innerHTML = selected.map(row => {
+  const limit = state.recordLimit || CONFIG.maxExampleRecords;
+  const selected = [...pool].sort((a, b) => recordRichness(b) - recordRichness(a) || (a.calendar_year || 0) - (b.calendar_year || 0)).slice(0, limit);
+  state.recordRowsShown = selected;
+  tools.innerHTML = `<span class="muted">${selected.length.toLocaleString()} of ${pool.length.toLocaleString()} ${plural(pool.length, "photograph")}${theme ? ` in this theme · <button type="button" class="link-button" id="clearTheme">show all themes</button>` : " · click a theme above to see its photographs"}</span>
+    ${selected.some(r => r.image_links.length) ? `<button type="button" class="button secondary small" id="showAllImages">Show images for these</button>` : ""}`;
+  container.innerHTML = selected.map((row, i) => {
     const definition = categoryDefinition(row.primary_category);
     const links = [
-      row.record_url
-        ? `<a href="${escapeHtml(row.record_url)}" target="_blank" rel="noopener">Catalogue record</a>`
-        : "",
-      row.image_url
-        ? `<a href="${escapeHtml(row.image_url)}" target="_blank" rel="noopener">Image URL</a>`
-        : ""
+      row.record_url ? `<a href="${escapeHtml(row.record_url)}" target="_blank" rel="noopener">Catalogue record</a>` : "",
+      row.image_links.length ? `<a href="${escapeHtml(frontImage(row))}" target="_blank" rel="noopener">Full-size image</a>` : ""
     ].filter(Boolean).join("");
-
     return `
       <article class="record" style="border-left-color:${definition.colour}">
-        <div class="record-title">${escapeHtml(row.title || "Untitled record")}</div>
-        <div class="record-meta">
-          ${escapeHtml(row.identifier)}
-          ${row.calendar_year ? ` · ${row.calendar_year}` : ""}
-          ${row.display_place ? ` · ${escapeHtml(row.display_place)}` : ""}
-          · ${definition.icon} ${escapeHtml(row.primary_category)}
+        ${row.image_links.length ? `<button type="button" class="thumb-button" data-i="${i}" title="Load a small image of the front of the print">Show image</button>` : ""}
+        <div class="record-text">
+          <div class="record-title">${escapeHtml(row.title || "Untitled record")}</div>
+          <div class="record-meta">
+            ${escapeHtml(row.identifier)}${row.calendar_year ? ` · ${row.calendar_year}` : " · year unknown"}${row.date_ambiguous ? ' · <span title="The day and month could be swapped">date uncertain</span>' : ""}
+            ${row.display_place ? ` · ${escapeHtml(row.display_place)}` : ""}
+            · ${definition.icon} ${escapeHtml(row.primary_category)}
+          </div>
+          ${row.activity_description ? `<div style="margin-top:7px">${escapeHtml(row.activity_description)}</div>` : ""}
+          <div class="record-links">${links}</div>
         </div>
-        ${row.activity_description
-          ? `<div style="margin-top:7px">${escapeHtml(row.activity_description)}</div>`
-          : ""}
-        <div class="record-links">${links}</div>
       </article>`;
-  }).join("");
+  }).join("") + (pool.length > selected.length ? `<button type="button" class="button secondary" id="moreRecords">Show ${Math.min(CONFIG.maxExampleRecords, pool.length - selected.length)} more</button>` : "");
+
+  container.querySelectorAll(".thumb-button").forEach(b => b.addEventListener("click", () => showRecordImage(b)));
+  const more = document.getElementById("moreRecords");
+  if (more) more.addEventListener("click", () => { state.recordLimit = limit + CONFIG.maxExampleRecords; renderRecords(forecast); });
+  const all = document.getElementById("showAllImages");
+  if (all) all.addEventListener("click", () => { container.querySelectorAll(".thumb-button").forEach(showRecordImage); all.remove(); });
+  const clear = document.getElementById("clearTheme");
+  if (clear) clear.addEventListener("click", () => { state.themeFilter = ""; renderAll(); });
 }
 
 function renderAll() {
   if (!state.rows.length) return;
-
-  const startDateValue = document.getElementById("startDate").value;
-  if (startDateValue) {
-    const parsed = new Date(`${startDateValue}T12:00:00`);
-    if (!Number.isNaN(parsed.getTime())) {
-      const oldStartKey = monthDayKey(state.selectedDate);
-      const newStartKey = monthDayKey(parsed);
-      // When the date control changes, select its first day.
-      if (!state.selectedMonthDay || oldStartKey !== newStartKey) {
-        state.selectedDate = parsed;
-        state.selectedMonthDay = newStartKey;
-      }
-    }
-  }
+  const startValue = document.getElementById("startDate").value;
+  const start = new Date(`${startValue}T12:00:00`);
+  if (Number.isNaN(start.getTime())) return;
+  let offset = Math.round((state.selectedDate - start) / 86400000);
+  if (!(offset >= 0 && offset <= 6)) { offset = 0; state.selectedDate = start; }
+  state.selectedMonthDay = monthDayKey(state.selectedDate);
 
   const forecast = buildDayForecast(state.selectedDate);
   renderHeadline(forecast);
   renderMap(forecast);
   renderActivityStrip(forecast);
-  renderOutlook(new Date(`${document.getElementById("startDate").value}T12:00:00`));
+  renderOutlook(start);
   renderLocationRanking(forecast);
   renderEvidence(forecast);
   renderRecords(forecast);
-
-  // Rendering the other panels can slightly change the grid width.
-  // Re-measure the map after the complete page update.
+  writeHashState(startValue, offset);
   if (state.map) {
     requestAnimationFrame(() => state.map && state.map.invalidateSize({ pan: false }));
     setTimeout(() => state.map && state.map.invalidateSize({ pan: false }), 250);
@@ -2154,7 +2036,302 @@ window.addEventListener("load", () => {
   }
 });
 
-loadDefaultWorkbook();
+// ===== Added 17 Dec 2026 =====
+const RE_RANGE_AW = /^(\d{4}-\d{2}-\d{2})\s*\/\s*(\d{4}-\d{2}-\d{2})$/;
+
+const RE_ISO_AW = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+
+const RE_NO_YEAR_AW = /^(?:X{4}|Y{4}|null|-{2,4}|\?{4})-(\d{1,2})-(\d{1,2})$/i;
+
+function parseAiForecastDate(value) {
+  const text = clean(value);
+  if (!text) return { kind: "none" };
+  const range = text.indexOf(" / ") === -1 && text.match(RE_RANGE_AW);
+  if (range && range[1] !== range[2]) return { kind: "range" };
+  const parts = text.split(/\s+\/\s+|\//).map(t => t.trim()).filter(Boolean);
+  const full = [];
+  let noYear = null, month = false, year = false;
+  for (const part of parts) {
+    let m = part.match(RE_ISO_AW);
+    if (m) {
+      const d = validDate(m[1], m[2], m[3]);
+      if (d && !full.some(f => f.getTime() === d.getTime())) full.push(d);
+      continue;
+    }
+    m = part.match(RE_NO_YEAR_AW);
+    if (m && validDate(2000, m[1], m[2])) { noYear = noYear || { month: +m[1], day: +m[2] }; continue; }
+    if (/^\d{4}-\d{1,2}$/.test(part)) { month = true; continue; }
+    if (/^\d{4}s?$/.test(part)) { year = true; continue; }
+  }
+  if (full.length) {
+    const chosen = full[0];
+    // Alternatives on the same calendar day (only the year differs) don't matter here.
+    const otherDays = full.slice(1).filter(d => d.getMonth() !== chosen.getMonth() || d.getDate() !== chosen.getDate());
+    return {
+      kind: "full", date: chosen, month: chosen.getMonth() + 1, day: chosen.getDate(),
+      ambiguous: otherDays.length > 0,
+      confidence: otherDays.length ? .6 : .98,
+      method: otherDays.length ? "AI date, day and month could be swapped" : "AI date"
+    };
+  }
+  if (noYear) return { kind: "noyear", month: noYear.month, day: noYear.day, ambiguous: false, confidence: .9, method: "AI date without a year" };
+  if (month) return { kind: "month" };
+  if (year) return { kind: "year" };
+  const other = parseCompleteDate(text);
+  return other ? { kind: "full", date: other.date, month: other.date.getMonth() + 1, day: other.date.getDate(), ambiguous: other.ambiguous, confidence: other.confidence, method: other.method } : { kind: "other" };
+}
+
+function resolveForecastDate(raw) {
+  const resolved = firstValue(raw, ["resolved_date"]);
+  if (resolved) {
+    const p = parseCompleteDate(resolved);
+    return p ? { kind: "full", date: p.date, month: p.date.getMonth() + 1, day: p.date.getDate(), ambiguous: p.ambiguous, confidence: p.confidence, method: "resolved_date" } : { kind: "other" };
+  }
+  const ai = parseAiForecastDate(firstValue(raw, ["gem_date_flat", "gem_date_primary"]));
+  if (ai.kind === "full" || ai.kind === "noyear") return ai;
+  const catalogue = firstValue(raw, ["date"]);
+  const cat = catalogue ? parseCompleteDate(catalogue) : null;
+  if (cat) return { kind: "full", date: cat.date, month: cat.date.getMonth() + 1, day: cat.date.getDate(), ambiguous: cat.ambiguous, confidence: cat.confidence * .95, method: "catalogue date" };
+  if (ai.kind !== "none") return ai;
+  if (!catalogue) return { kind: "none" };
+  if (/^\d{4}-\d{1,2}$/.test(catalogue)) return { kind: "month" };
+  if (/\b(1[89]|20)\d{2}\b/.test(catalogue)) return { kind: /\d{4}\s*-\s*\d{4}/.test(catalogue) ? "range" : "year" };
+  return { kind: "other" };
+}
+
+const DEFAULT_THEME_KEYWORDS = Object.fromEntries(Object.entries(CATEGORY_DEFINITIONS).map(([k, v]) => [k, v.keywords.slice()]));
+
+const THEME_RULES_STORE = "archiveWeatherThemeRulesV1";
+
+const THEME_NOISE = /\b(?:post|pre|inter)[- ]?war\b|\bking penguins?\b|\bqueens? park\b|\b(?:polling|police) station\b|\bthe queen mary\b|\bdaily herald\b|\broyal (?=albert hall|veterinary|society|academy|show|agricultural|horticultural|festival hall|exchange|institution|college|hospital)/gi;
+
+const GENERIC_FOLDERS = new Set(["industry", "industries", "miscellaneous", "general", "misc"]);
+
+let themeRegex = new Map();
+
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function compileThemeRules() {
+  themeRegex = new Map();
+  for (const [category, definition] of Object.entries(CATEGORY_DEFINITIONS)) {
+    const words = unique(definition.keywords.map(k => clean(k).toLowerCase()).filter(Boolean))
+      .sort((a, b) => b.length - a.length)
+      .map(k => escapeRegex(k).replace(/\s+/g, "[\\s-]+"));
+    themeRegex.set(category, words.length ? new RegExp(`\\b(?:${words.join("|")})\\b`, "gi") : null);
+  }
+}
+
+function themeScores(text) {
+  const scores = new Map();
+  for (const [category, rx] of themeRegex) {
+    if (!rx) continue;
+    rx.lastIndex = 0;
+    const m = text.match(rx);
+    if (m) scores.set(category, m.length);
+  }
+  return scores;
+}
+
+function setThemeKeywords(lists, rows) {
+  for (const category of Object.keys(lists)) {
+    if (!CATEGORY_DEFINITIONS[category]) {
+      const row = (rows || []).find(r => r.primary_category === category) || {};
+      CATEGORY_DEFINITIONS[category] = { icon: row.icon_key || "◆", colour: row.colour || "#5b6b78", keywords: [] };
+    }
+  }
+  for (const [category, definition] of Object.entries(CATEGORY_DEFINITIONS)) {
+    if (category === "Other or mixed") continue;
+    definition.keywords = (lists[category] || []).slice();
+  }
+  compileThemeRules();
+}
+
+function readSavedThemeRules() {
+  try { const t = localStorage.getItem(THEME_RULES_STORE); return t ? JSON.parse(t) : null; } catch (_) { return null; }
+}
+
+async function fetchAutoGazetteer() {
+  try {
+    const response = await fetch(CONFIG.autoGazetteer);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (_) { return null; }
+}
+
+function isLeapYear(y) {
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+}
+
+// "England, United Kingdom", "France", "Surrey, United Kingdom": a country or region, not a place.
+const BROAD_PLACE = /^(?:england|scotland|wales|northern ireland|united kingdom|great britain|britain|uk|europe|world|british isles)$/i;
+function isSpecificPlace(place, gazetteerEntry) {
+  const parts = clean(place).split(",").map(p => p.trim()).filter(Boolean);
+  if (!parts.length || BROAD_PLACE.test(parts[0])) return false;
+  if (gazetteerEntry && gazetteerEntry.latitude !== null) return true;
+  return parts.length >= 3;
+}
+
+function locationPopup(location) {
+  const places = location.places.slice(0, 6).map(p => `${escapeHtml(p.key)} (${p.count})`).join(", ");
+  const breakdown = location.category_counts.slice(0, 4).map(item => `${escapeHtml(item.key)}: ${item.count}`).join("<br>");
+  return `<strong>${escapeHtml(location.display_place)}</strong><br>
+    ${location.count} ${plural(location.count, "image")}${places && !(location.places.length === 1 && location.places[0].key === location.display_place) ? `<br><span style="color:#555">${places}</span>` : ""}<br>
+    Dominant activity: ${escapeHtml(location.dominant_category)}
+    ${breakdown ? `<hr style="border:0;border-top:1px solid #ddd">${breakdown}` : ""}`;
+}
+
+function frontImage(row) {
+  return row.image_links.find(u => /__1001_/.test(u)) || row.image_links[0] || "";
+}
+
+function thumbnailUrl(url) {
+  return clean(url).replace(/\/large_(?!thumbnail)/, "/medium_thumbnail_");
+}
+
+function imageHtml(row) {
+  const full = frontImage(row);
+  return `<a href="${escapeHtml(full)}" target="_blank" rel="noopener"><img class="record-thumb" loading="lazy" alt="Photograph ${escapeHtml(row.identifier)}" src="${escapeHtml(thumbnailUrl(full))}" data-full="${escapeHtml(full)}" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}"></a>`;
+}
+
+function showRecordImage(button) {
+  const row = state.recordRowsShown[Number(button.dataset.i)];
+  if (!row) return;
+  button.outerHTML = imageHtml(row);
+}
+
+function writeHashState(startValue, offset) {
+  const p = new URLSearchParams();
+  p.set("date", startValue);
+  if (offset) p.set("day", String(offset));
+  if (state.themeFilter) p.set("theme", state.themeFilter);
+  if (state.mapMode === "heat") p.set("map", "heat");
+  const hash = "#" + p.toString();
+  if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
+}
+
+function isoDate(d) {
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+}
+
+function applyHashState() {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const wanted = p.get("date");
+  const start = wanted && /^\d{4}-\d{2}-\d{2}$/.test(wanted) && !Number.isNaN(new Date(`${wanted}T12:00:00`).getTime())
+    ? new Date(`${wanted}T12:00:00`) : new Date(`${isoDate(new Date())}T12:00:00`);
+  document.getElementById("startDate").value = isoDate(start);
+  const offset = Math.min(6, Math.max(0, parseInt(p.get("day") || "0", 10) || 0));
+  state.selectedDate = addDays(start, offset);
+  state.selectedMonthDay = monthDayKey(state.selectedDate);
+  state.themeFilter = p.get("theme") || "";
+  state.recordLimit = CONFIG.maxExampleRecords;
+  if (p.get("map") === "heat") state.mapMode = "heat";
+  const dots = document.getElementById("dotsModeButton"), heat = document.getElementById("heatModeButton");
+  dots.classList.toggle("active", state.mapMode === "dots"); dots.setAttribute("aria-pressed", String(state.mapMode === "dots"));
+  heat.classList.toggle("active", state.mapMode === "heat"); heat.setAttribute("aria-pressed", String(state.mapMode === "heat"));
+}
+
+function copyForecastLink(button) {
+  const done = () => { const t = button.textContent; button.textContent = "Link copied"; setTimeout(() => { button.textContent = t; }, 1600); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, () => window.prompt("Copy this link:", location.href));
+  else window.prompt("Copy this link:", location.href);
+}
+
+function renderThemeEditor() {
+  const box = document.getElementById("themeEditor");
+  if (!box) return;
+  const totals = countBy(state.rows, r => r.primary_category);
+  const totalOf = c => (totals.find(t => t.key === c) || { count: 0 }).count;
+  const curated = state.categoryRules.length
+    ? `<p class="muted">${state.categoryRules.length} curated <code>category_map</code> rules are checked first; these keyword lists decide the rest.</p>` : "";
+  box.innerHTML = `
+    <p class="muted">Each theme is scored by how often its words appear in a photograph’s archive folder, title and description; the archive folder counts extra. Separate words with commas; phrases are allowed. Rules in use: <strong>${escapeHtml(state.themeRulesSource || "built-in")}</strong>.</p>
+    ${curated}
+    <div class="theme-rules">
+      ${Object.entries(CATEGORY_DEFINITIONS).filter(([c]) => c !== "Other or mixed").map(([category, d]) => `
+        <label class="theme-rule">
+          <span><span aria-hidden="true">${d.icon}</span> <strong>${escapeHtml(category)}</strong> <span class="muted">· ${totalOf(category).toLocaleString()} photographs</span></span>
+          <textarea rows="3" data-theme="${escapeHtml(category)}">${escapeHtml(d.keywords.join(", "))}</textarea>
+        </label>`).join("")}
+    </div>
+    <p class="muted">${totalOf("Other or mixed").toLocaleString()} of ${state.rows.length.toLocaleString()} photographs match no theme.</p>
+    <div class="theme-actions">
+      <button type="button" class="button" id="applyThemes">Apply</button>
+      <button type="button" class="button secondary" id="resetThemes">Reset to the built-in rules</button>
+      <button type="button" class="button secondary" id="exportThemesCsv">Export as category_map (CSV)</button>
+      <button type="button" class="button secondary" id="exportThemesJson">Export as category_map (JSON)</button>
+      <span class="muted" id="themeEditorNote"></span>
+    </div>`;
+  document.getElementById("applyThemes").onclick = applyThemeEdits;
+  document.getElementById("resetThemes").onclick = () => {
+    try { localStorage.removeItem(THEME_RULES_STORE); } catch (_) {}
+    setThemeKeywords(DEFAULT_THEME_KEYWORDS);
+    state.themeRulesSource = "built-in";
+    reclassify("Built-in rules restored.");
+  };
+  document.getElementById("exportThemesCsv").onclick = () => exportThemeRules("csv");
+  document.getElementById("exportThemesJson").onclick = () => exportThemeRules("json");
+}
+
+function editedThemeLists() {
+  const lists = {};
+  document.querySelectorAll("#themeEditor textarea[data-theme]").forEach(t => {
+    lists[t.dataset.theme] = unique(t.value.split(/[,\n]/).map(s => clean(s).toLowerCase()).filter(Boolean));
+  });
+  return lists;
+}
+
+function applyThemeEdits() {
+  const lists = editedThemeLists();
+  setThemeKeywords(lists);
+  state.themeRulesSource = "edited in this browser";
+  try { localStorage.setItem(THEME_RULES_STORE, JSON.stringify(lists)); } catch (_) {}
+  reclassify("Applied and saved in this browser.");
+}
+
+function reclassify(message) {
+  const t0 = performance.now();
+  for (const row of state.rows) {
+    const c = classifyRecord(row);
+    row.primary_category = c.primary; row.secondary_category = c.secondary; row.category_source = c.source;
+  }
+  renderThemeEditor();
+  renderAll();
+  const note = document.getElementById("themeEditorNote");
+  if (note) note.textContent = `${message} ${state.rows.length.toLocaleString()} photographs re-sorted in ${Math.round(performance.now() - t0)} ms.`;
+}
+
+function exportThemeRules(format) {
+  const rows = [];
+  for (const rule of state.categoryRules) rows.push(rule);
+  for (const [category, d] of Object.entries(CATEGORY_DEFINITIONS)) {
+    if (category === "Other or mixed") continue;
+    for (const k of d.keywords) rows.push({ match_type: "keyword", match_value: k, primary_category: category, secondary_category: "", icon_key: d.icon, colour: d.colour });
+  }
+  const cols = ["match_type", "match_value", "primary_category", "secondary_category", "icon_key", "colour"];
+  let text, type, name;
+  if (format === "json") {
+    text = JSON.stringify(rows.map(r => Object.fromEntries(cols.map(c => [c, r[c] || ""]))), null, 1);
+    type = "application/json"; name = "category_map.json";
+  } else {
+    const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+    text = "\ufeff" + [cols.join(","), ...rows.map(r => cols.map(c => q(r[c] || "")).join(","))].join("\r\n");
+    type = "text/csv;charset=utf-8"; name = "category_map.csv";
+  }
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function startPage() {
+  applyHashState();
+  document.getElementById("copyLinkButton").addEventListener("click", e => copyForecastLink(e.currentTarget));
+  loadDefaultWorkbook();
+}
+
+startPage();
 </script>
 </body>
 </html>
