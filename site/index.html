@@ -133,6 +133,8 @@ const WIDGETS = [
    text:"Browse exact historical dates, an 'On this day' calendar across all years, and collection statistics."},
   {file:"archive_weather_forecast.html", title:"Archive Weather", data:"dated records",
    text:"A playful TV-style forecast of the themes and places most active in the archive for the coming week."},
+  {file:"place_map.html", title:"Place Map", data:"structured records",
+   text:"Map of the places depicted in and written on the photographs, with clustered dots, filters and the photographs at each place."},
   {file:"visual_elements_workbench.html", title:"Visual Elements Workbench", data:"visual elements",
    text:"Analyse detected visual elements by decade, folder, orientation and validation level; compare groups."},
   {file:"spatial_hover_explorer.html", title:"Spatial Explorer", data:"visual elements",
@@ -160,7 +162,7 @@ $("widgets").innerHTML = WIDGETS.map(w => `
   <a class="card" href="tools/${esc(w.file)}">
     <h3>${esc(w.title)}</h3><p>${esc(w.text)}</p>${tagHtml([[`${w.data}`]])}</a>`).join("");
 
-// GitHub repo URL, worked out from the Pages address (owner.github.io/repo/)
+// GitHub repo URL, worked out from the Pages addres
 function repoUrl() {
   const m = location.hostname.match(/^([^.]+)\.github\.io$/);
   const repo = location.pathname.split("/").filter(Boolean)[0];
