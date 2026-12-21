@@ -773,6 +773,10 @@ const CONFIG = {
   maxExampleRecords: 12,
   // Used when the hub has no place_gazetteer lookup (made by scripts/make_place_gazetteer.py).
   autoGazetteer: "../assets/place_gazetteer_auto.json",
+  // Optional: a free CARTO Basemaps key (carto.com/basemaps/apikey) for the lighter
+  // Positron background. Restrict the key to this site's address, since it is visible
+  // in the page. Leave empty to use OpenStreetMap.
+  cartoApiKey: "",
   mapDefaultCentre: [54.5, -3.1],
   mapDefaultZoom: 5,
 
@@ -1619,58 +1623,51 @@ function initialiseMap() {
     worldCopyJump: false
   }).setView(CONFIG.mapDefaultCentre, CONFIG.mapDefaultZoom);
 
-  // CARTO is used as the primary basemap because its CDN generally behaves
-  // reliably in institutional networks. OpenStreetMap is retained as fallback.
-  const carto = L.tileLayer(
-    "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-    {
-      subdomains: "abcd",
-      maxZoom: 19,
-      minZoom: 2,
-      detectRetina: true,
-      updateWhenIdle: true,
-      keepBuffer: 3,
-      crossOrigin: true,
-      attribution:
-        '&copy; OpenStreetMap contributors &copy; CARTO'
-    }
-  );
-
+  // Background map. OpenStreetMap's standard tiles need no key. CARTO's lighter
+  // "Positron" style now needs a free key (carto.com/basemaps/apikey): without one,
+  // CARTO serves tiles watermarked "API KEY REQUIRED", which load without error,
+  // so they can't be detected and replaced. CARTO is used only when
+  // CONFIG.cartoApiKey is set; if its tiles then fail, the map falls back to OSM.
   const osm = L.tileLayer(
     "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     {
       maxZoom: 19,
       minZoom: 2,
-      detectRetina: true,
       updateWhenIdle: true,
       keepBuffer: 3,
       crossOrigin: true,
-      attribution: '&copy; OpenStreetMap contributors'
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
     }
   );
+  const carto = CONFIG.cartoApiKey ? L.tileLayer(
+    `https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CONFIG.cartoApiKey)}`,
+    {
+      maxZoom: 19,
+      minZoom: 2,
+      updateWhenIdle: true,
+      keepBuffer: 3,
+      crossOrigin: true,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+    }
+  ) : null;
 
-  state.baseLayer = carto;
+  state.baseLayer = carto || osm;
   state.fallbackBaseLayer = osm;
   state.tileErrorCount = 0;
 
-  carto.on("tileerror", () => {
-    state.tileErrorCount += 1;
-    // A single transient tile error is common. Switch only after several.
-    if (
-      state.tileErrorCount >= 4 &&
-      state.map &&
-      state.map.hasLayer(carto)
-    ) {
-      state.map.removeLayer(carto);
-      osm.addTo(state.map);
-      setStatus(
-        "The primary basemap could not be loaded, so the map switched to the OpenStreetMap fallback.",
-        "warning"
-      );
-    }
-  });
+  if (carto) {
+    carto.on("tileerror", () => {
+      state.tileErrorCount += 1;
+      // A single transient tile error is common. Switch only after several.
+      if (state.tileErrorCount >= 4 && state.map && state.map.hasLayer(carto)) {
+        state.map.removeLayer(carto);
+        osm.addTo(state.map);
+        setStatus("The CARTO basemap could not be loaded (check the key), so the map switched to OpenStreetMap.", "warning");
+      }
+    });
+  }
 
-  carto.addTo(state.map);
+  state.baseLayer.addTo(state.map);
   state.mapLayer = L.layerGroup().addTo(state.map);
   state.heatLayer = null;
 
