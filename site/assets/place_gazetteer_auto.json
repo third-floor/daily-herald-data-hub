@@ -6467,4 +6467,3 @@
 {"raw_place":"Natal, South Africa","display_place":"Natal","normalized_place":"Natal","map_place":"KwaZulu-Natal","region":"KwaZulu-Natal","country":"ZA","latitude":-29.0,"longitude":30.0,"place_type":"area or region","confidence":"approximate","records":1},
 {"raw_place":"North, England, United Kingdom","display_place":"North","normalized_place":"North","map_place":null,"region":"","country":"GB","latitude":null,"longitude":null,"place_type":"area or region","confidence":"unresolved","records":1},
 {"raw_place":"Persian Gulf","display_place":"Persian Gulf","normalized_place":"Persian Gulf","map_place":"Persian Gulf","region":"Persian Gulf","country":"","latitude":27.0,"longitude":51.0,"place_type":"area or region","confidence":"approximate","records":1}]
-]
