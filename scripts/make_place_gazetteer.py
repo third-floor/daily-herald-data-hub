@@ -1,7 +1,7 @@
 """Make a place gazetteer (place name -> coordinates) for the Archive Weather map.
 
 The AI metadata names places as text, e.g. "Epsom, Surrey, England, United Kingdom".
-This script matches every distinct place string in the hub's dated records against
+This script matches every distinct place string in the hub's dated and structured records against
 the GeoNames "cities1000" table (all places with 1,000+ inhabitants) that ships
 with the `reverse_geocoder` package, and writes the result to
 site/assets/place_gazetteer_auto.json.
@@ -61,8 +61,11 @@ def load_rows(base):
         return json.loads(Path(base, rel).read_text(encoding="utf-8"))
     manifest = get("manifest.json")
     rows = []
-    for f in manifest["files"]["widgets/dates"]:
-        rows += get("widgets/dates/" + f["file"])
+    # The dated records (Archive Weather) and the structured records (Place Map):
+    # the second also holds the places of photographs that have no date.
+    for view in ("widgets/dates", "widgets/compact_v6"):
+        for f in manifest["files"].get(view, []):
+            rows += get(view + "/" + f["file"])
     return rows
 
 
@@ -97,7 +100,7 @@ def main(base):
 
     counts = Counter()
     for row in load_rows(base):
-        for col in ("gem_places_depicted", "gem_places_mentioned"):
+        for col in ("gem_places_depicted", "gem_places_mentioned", "places_dep", "places_men"):
             for p in place_strings(row.get(col)):
                 counts[p] += 1
 
@@ -143,7 +146,10 @@ def main(base):
             # country and nation names are never matched as places
             if part in COUNTRY_CC or part in UK_NATIONS:
                 break
-            cands = [c for c in by_name.get(part, []) if cc and c["cc"] == cc]
+            # GeoNames calls some places "City of Westminster", "Royal Leamington Spa", …;
+            # "Greater London" is placed at London.
+            names = [part, "city of " + part, "royal " + part, "london" if part == "greater london" else ""]
+            cands = [c for n in names if n for c in by_name.get(n, []) if cc and c["cc"] == cc]
             if not cands:
                 continue
             context = nparts[i + 1:]
