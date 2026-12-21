@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Place Map — Daily Herald Data Hub</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="../assets/hub-data.js"></script>
+<style>
+  :root {
+    --navy: #00283f; --navy-2: #0b3c5a; --cyan: #00a2b8; --blue: #0067a6;
+    --ink: #1c2b36; --muted: #5d6f7c; --line: #dbe3e8; --bg: #eef3f6; --panel: #fff;
+    --dep: #d94f2b; --men: #3b6fb6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: linear-gradient(135deg, var(--navy), var(--navy-2)); color: #fff; padding: 22px 22px 18px; }
+  header .kicker { color: #6fd6e3; font-weight: 800; letter-spacing: .12em; font-size: .74rem; text-transform: uppercase; }
+  header h1 { margin: 4px 0 6px; font-size: clamp(1.7rem, 3.4vw, 2.6rem); line-height: 1.05; }
+  header p { margin: 0; max-width: 900px; color: #d4e6ee; line-height: 1.5; }
+  main { padding: 14px; max-width: 1600px; margin: 0 auto; }
+  .controls { background: var(--panel); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .control { display: grid; gap: 4px; font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .control select, .control input[type=search], .control input[type=text] { font: inherit; font-size: .92rem; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--ink); padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; min-width: 150px; background: #fff; }
+  .control .row { display: flex; flex-wrap: wrap; gap: 4px 12px; text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--ink); font-size: .88rem; align-items: center; }
+  .control .row label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+  .swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .control input[type=range] { width: 140px; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  button, .button { font: inherit; font-size: .88rem; font-weight: 750; border-radius: 8px; padding: 8px 12px; border: 1px solid var(--navy); background: var(--navy); color: #fff; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--navy); border-color: #b9c9d3; }
+  button.small { padding: 5px 9px; font-size: .8rem; }
+  button.link { all: unset; cursor: pointer; color: var(--blue); text-decoration: underline; font-weight: 700; }
+  .seg { display: inline-flex; border: 1px solid #b9c9d3; border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: #fff; color: var(--navy); }
+  .seg button.active { background: var(--navy); color: #fff; }
+  .status { margin: 10px 2px; font-size: .9rem; color: var(--muted); line-height: 1.5; }
+  .status strong { color: var(--ink); }
+  .layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(320px, 1fr); gap: 14px; align-items: start; }
+  .card { background: var(--panel); border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.06); overflow: hidden; }
+  #map { height: calc(100vh - 250px); min-height: 480px; background: #e6edf1; }
+  .side { display: flex; flex-direction: column; height: calc(100vh - 250px); min-height: 480px; }
+  .tabs { display: flex; border-bottom: 1px solid var(--line); }
+  .tabs button { flex: 1; border: 0; border-radius: 0; background: #f6f9fa; color: var(--muted); padding: 11px 6px; font-size: .84rem; }
+  .tabs button.active { background: #fff; color: var(--navy); box-shadow: inset 0 -3px 0 var(--cyan); }
+  .tab-body { flex: 1; overflow-y: auto; padding: 12px 14px; }
+  .muted { color: var(--muted); }
+  .small-print { font-size: .82rem; color: var(--muted); line-height: 1.45; }
+  .place-row { display: grid; grid-template-columns: minmax(0, 1fr) 70px auto; gap: 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid #eef2f4; font-size: .88rem; }
+  .place-row .name { overflow-wrap: anywhere; }
+  .place-row button.link { font-weight: 750; color: var(--navy); text-decoration: none; }
+  .place-row button.link:hover { text-decoration: underline; }
+  .bar { height: 8px; background: #eef2f4; border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--cyan); }
+  .section-title { margin: 14px 0 6px; font-size: .78rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .section-title:first-child { margin-top: 0; }
+  .entry-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+  .entry-list li { border-left: 4px solid var(--dep); padding: 4px 0 4px 9px; font-size: .86rem; line-height: 1.38; }
+  .entry-list li.men { border-left-color: var(--men); }
+  .entry-what a { color: var(--navy); font-weight: 750; }
+  .entry-meta { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .entry-why { color: #44545f; font-size: .78rem; font-style: italic; margin-top: 2px; }
+  .entry-links { margin-top: 2px; font-size: .78rem; }
+  .entry-links a { margin-right: 10px; font-weight: 750; color: var(--blue); }
+  .thumb { display: block; width: 120px; max-height: 160px; object-fit: contain; margin-top: 5px; border-radius: 5px; background: #eef2f4; }
+  .popup-head { margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+  .leaflet-popup-content { margin: 12px 14px; }
+  .leaflet-popup-content .entry-list li { font-size: .82rem; }
+  .pm-dot { display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 800; font-size: 11px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  .pm-dot.dep { background: rgba(217, 79, 43, .9); }
+  .pm-dot.men { background: rgba(59, 111, 182, .9); }
+  .pm-dot.both { background: rgba(122, 79, 160, .9); }
+  .pm-dot.selected { outline: 3px solid #ffd54a; outline-offset: 1px; }
+  .pm-cluster { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgba(0, 40, 63, .82); color: #fff; font-weight: 800; font-size: 12px; border: 3px solid rgba(0, 162, 184, .75); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 9px 12px; font-size: .82rem; border-top: 1px solid var(--line); color: var(--muted); align-items: center; }
+  .legend .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -2px; margin-right: 4px; }
+  .upload { display: none; background: #fff; border-radius: 12px; padding: 18px; margin-bottom: 14px; }
+  .upload.visible { display: block; }
+  .empty { padding: 18px 4px; color: var(--muted); }
+  @media (max-width: 980px) {
+    .layout { grid-template-columns: 1fr; }
+    #map { height: 60vh; min-height: 340px; }
+    .side { height: auto; min-height: 0; }
+    .tab-body { max-height: 70vh; }
+    .buttons { margin-left: 0; }
+    .control select, .control input[type=search] { min-width: 0; width: 100%; }
+    .control { flex: 1 1 140px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Daily Herald Data Hub</div>
+  <h1>Place Map</h1>
+  <p>Where the photographs were taken, and the places written on their backs, as identified by the AI from the text on each print. Places are located with the hub’s place gazetteer; click a dot for its photographs.</p>
+</header>
+<main>
+  <section class="upload" id="upload">
+    <h2 style="margin-top:0">Load the structured records yourself</h2>
+    <p class="small-print">The Data Hub data couldn’t be loaded. Choose one or more structured (v6) JSON files, such as <code>data_5.json</code>–<code>data_10.json</code>. The generated place gazetteer is still used for coordinates when the page is opened from the hub site.</p>
+    <input type="file" id="fileInput" accept=".json,application/json" multiple>
+  </section>
+
+  <section class="controls" aria-label="Filters">
+    <div class="control">Places
+      <div class="row">
+        <label><input type="checkbox" id="layerDep" checked> <span class="swatch" style="background:var(--dep)"></span> depicted</label>
+        <label title="Places written on the print, often the photo agency’s address on a stamp"><input type="checkbox" id="layerMen"> <span class="swatch" style="background:var(--men)"></span> mentioned</label>
+      </div>
+    </div>
+    <label class="control">Decade <select id="decade"><option value="">All decades</option></select></label>
+    <div class="control">Place type <div class="row" id="types"></div></div>
+    <label class="control">Minimum confidence <span class="row"><input type="range" id="conf" min="0" max="1" step="0.05" value="0"> <span id="confOut">any</span></span></label>
+    <label class="control">Photographer <input type="search" id="ph" list="phList" placeholder="Any photographer"><datalist id="phList"></datalist></label>
+    <label class="control">Place name <input type="search" id="q" placeholder="e.g. Blackpool, Wembley"></label>
+    <div class="buttons">
+      <span class="seg" role="group" aria-label="Map style"><button type="button" id="modeDots" class="active" aria-pressed="true">Dots</button><button type="button" id="modeHeat" aria-pressed="false">Heat map</button></span>
+      <button type="button" class="secondary" id="resetBtn">Reset</button>
+      <button type="button" class="secondary" id="copyBtn">Copy link</button>
+      <button type="button" class="secondary" id="csvBtn" title="Every place mention matching the filters, with coordinates">Export CSV</button>
+    </div>
+  </section>
+
+  <div class="status" id="status">Loading…</div>
+
+  <div class="layout">
+    <section class="card">
+      <div id="map" role="region" aria-label="Map of places"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--dep)"></span>depicted</span>
+        <span><span class="dot" style="background:var(--men)"></span>mentioned</span>
+        <span><span class="dot" style="background:#7a4fa0"></span>both</span>
+        <span>Numbers are photographs. Grouped dots split as you zoom in.</span>
+      </div>
+    </section>
+    <aside class="card side">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="places" class="active">Places</button>
+        <button type="button" role="tab" data-tab="selected">Photographs</button>
+        <button type="button" role="tab" data-tab="unmapped">Not on the map</button>
+      </div>
+      <div class="tab-body" id="tabBody"></div>
+    </aside>
+  </div>
+</main>
+
+<script>
+"use strict";
+
+const CONFIG = {
+  autoGazetteer: "../assets/place_gazetteer_auto.json",
+  pageSize: 50,
+  popupPhotos: 8,
+  placesListed: 150
+};
+
+const TYPE_LABELS = { settlement: "Town or city", named_building: "Building or site", region: "Area or region", country: "Country", continent: "Continent", organisation: "Organisation", other: "Other" };
+const BROAD = /^(?:england|scotland|wales|northern ireland|united kingdom|great britain|britain|uk|europe|world|british isles)$/i;
+
+const state = {
+  photos: [], mentions: [], gazetteer: new Map(), gazetteerSource: "",
+  filters: { dep: true, men: false, decade: "", types: null, conf: 0, ph: "", q: "" },
+  mode: "dots", tab: "places", selected: "", page: 1,
+  locations: [], unmapped: [], filtered: [],
+  map: null, cluster: null, heat: null, markers: new Map(), ready: false
+};
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = n => Number(n).toLocaleString("en-GB");
+const plural = (n, w) => `${fmt(n)} ${w}${n === 1 ? "" : "s"}`;
+function norm(s) {
+  return String(s ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function asList(v) {
+  if (Array.isArray(v)) return v;
+  if (typeof v === "string" && v.trim().startsWith("[")) { try { return JSON.parse(v); } catch (_) { return []; } }
+  return [];
+}
+function asObj(v) {
+  if (v && typeof v === "object") return v;
+  if (typeof v === "string" && v.trim().startsWith("{")) { try { return JSON.parse(v); } catch (_) { return {}; } }
+  return {};
+}
+function num(v) { const n = Number(v); return v === "" || v === null || v === undefined || !Number.isFinite(n) ? null : n; }
+
+/* ---------- gazetteer ---------- */
+function loadGazetteer(rows) {
+  state.gazetteer.clear();
+  for (const r of rows || []) {
+    const raw = String(r.raw_place || r.place || "").trim();
+    const lat = num(r.latitude ?? r.lat), lon = num(r.longitude ?? r.lon ?? r.lng);
+    if (!raw || lat === null || lon === null) continue;
+    const entry = { raw, lat, lon, mapPlace: r.map_place || r.display_place || raw.split(",")[0], display: r.display_place || raw.split(",")[0], confidence: r.confidence || "", region: r.region || "" };
+    state.gazetteer.set(norm(raw), entry);
+    // A gazetteer row that gives a bare name ("Epsom") also matches "Epsom, Surrey, …".
+    if (!raw.includes(",")) state.gazetteer.set("short:" + norm(raw), entry);
+  }
+}
+function locate(name) {
+  return state.gazetteer.get(norm(name)) || state.gazetteer.get("short:" + norm(String(name).split(",")[0])) || null;
+}
+function isBroad(name, type) {
+  const parts = String(name).split(",").map(s => s.trim()).filter(Boolean);
+  // countries, continents, nations, and regions named only with their country ("Kent, England, United Kingdom")
+  return type === "country" || type === "continent" || !parts.length || BROAD.test(parts[0]) || (type === "region" && parts.length <= 3);
+}
+
+/* ---------- reading the records ---------- */
+function frontImage(imgs) {
+  return imgs.find(u => /__1001_/.test(u)) || imgs[0] || "";
+}
+function ingest(rows) {
+  const photos = [], mentions = [];
+  const phNames = new Set(), types = new Set(), decades = new Set();
+  for (const r of rows) {
+    const dateInfo = asObj(r.date_info);
+    const dateText = String(r.date || (asList(dateInfo.date_standardised)[0] || "") || "");
+    const ym = dateText.match(/\b(1[89]\d{2}|20\d{2})\b/);
+    const year = ym ? Number(ym[1]) : null;
+    const imgs = asList(r.imgs).length ? asList(r.imgs) : String(r.image_links || "").split(/[;\n|]/).map(s => s.trim()).filter(Boolean);
+    const photographers = asList(r.photographers).map(p => (p && (p.name || p.name_as_transcribed)) || "").filter(Boolean);
+    const photo = {
+      uid: r.uid || "", id: r.id || r.identifier || "", title: String(r.title || "").replace(/^A photographic print of\s*/i, ""),
+      url: r.url || "", year, decade: year ? Math.floor(year / 10) * 10 : null,
+      activity: String(r.activity || (asObj(r.depicted_activity).description) || ""),
+      image: frontImage(imgs), photographers
+    };
+    photographers.forEach(n => phNames.add(n));
+    if (photo.decade) decades.add(photo.decade);
+    let any = false;
+    for (const [kind, key] of [["dep", "places_dep"], ["men", "places_men"]]) {
+      for (const p of asList(r[key])) {
+        if (!p) continue;
+        const name = typeof p === "string" ? p : (p.name || p.name_standardised || p.name_as_transcribed || "");
+        if (!String(name).trim()) continue;
+        const type = String((typeof p === "object" && (p.type || p.place_type)) || "other").replace(/^other:.*$/, "other");
+        types.add(type);
+        const geo = locate(name);
+        mentions.push({
+          photo, kind, name: String(name).trim(), nameNorm: norm(name), type,
+          conf: typeof p === "object" ? num(p.conf ?? p.confidence_score) : null,
+          rat: typeof p === "object" ? String(p.rat || p.rationale || "") : "",
+          asWritten: typeof p === "object" ? String(p.name_as_transcribed || "") : "",
+          geo, broad: !geo && isBroad(name, type)
+        });
+        any = true;
+      }
+    }
+    if (any) photos.push(photo);
+  }
+  state.photos = photos;
+  state.mentions = mentions;
+  state.allTypes = [...types].sort((a, b) => (TYPE_LABELS[a] ? 0 : 1) - (TYPE_LABELS[b] ? 0 : 1) || a.localeCompare(b));
+  $("phList").innerHTML = [...phNames].sort().map(n => `<option value="${esc(n)}">`).join("");
+  $("decade").innerHTML = `<option value="">All decades</option>` + [...decades].sort().map(d => `<option value="${d}">${d}s</option>`).join("");
+  $("types").innerHTML = state.allTypes.map(t => `<label><input type="checkbox" data-type="${esc(t)}" checked> ${esc(TYPE_LABELS[t] || t)}</label>`).join("");
+  $("types").querySelectorAll("input").forEach(i => i.addEventListener("change", () => { readFilters(); update(); }));
+}
+
+/* ---------- filtering and grouping ---------- */
+function readFilters() {
+  const f = state.filters;
+  f.dep = $("layerDep").checked; f.men = $("layerMen").checked;
+  f.decade = $("decade").value; f.conf = Number($("conf").value);
+  f.ph = $("ph").value.trim(); f.q = $("q").value.trim();
+  const checked = [...$("types").querySelectorAll("input:checked")].map(i => i.dataset.type);
+  f.types = checked.length === state.allTypes.length ? null : new Set(checked);
+  $("confOut").textContent = f.conf > 0 ? `${Math.round(f.conf * 100)}%+` : "any";
+}
+
+function applyFilters() {
+  const f = state.filters, qn = norm(f.q), phn = norm(f.ph);
+  state.filtered = state.mentions.filter(m =>
+    (m.kind === "dep" ? f.dep : f.men) &&
+    (!f.decade || String(m.photo.decade) === f.decade) &&
+    (!f.types || f.types.has(m.type)) &&
+    (!f.conf || (m.conf !== null && m.conf >= f.conf)) &&
+    (!phn || m.photo.photographers.some(n => norm(n).includes(phn))) &&
+    (!qn || m.nameNorm.includes(qn)));
+
+  const locs = new Map(), unmapped = new Map();
+  for (const m of state.filtered) {
+    if (m.geo) {
+      const key = `${m.geo.lat.toFixed(4)},${m.geo.lon.toFixed(4)}`;
+      let loc = locs.get(key);
+      if (!loc) { loc = { key, lat: m.geo.lat, lon: m.geo.lon, label: m.geo.mapPlace, places: new Map(), photos: new Map(), dep: 0, men: 0 }; locs.set(key, loc); }
+      loc.places.set(m.name, (loc.places.get(m.name) || 0) + 1);
+      if (!loc.photos.has(m.photo.uid)) loc.photos.set(m.photo.uid, { photo: m.photo, mentions: [] });
+      loc.photos.get(m.photo.uid).mentions.push(m);
+      loc[m.kind]++;
+    } else {
+      let u = unmapped.get(m.name);
+      if (!u) { u = { name: m.name, type: m.type, broad: m.broad, photos: new Set(), mentions: [] }; unmapped.set(m.name, u); }
+      u.photos.add(m.photo.uid); u.mentions.push(m);
+    }
+  }
+  state.locations = [...locs.values()].map(l => ({ ...l, count: l.photos.size })).sort((a, b) => b.count - a.count);
+  state.unmapped = [...unmapped.values()].map(u => ({ ...u, count: u.photos.size })).sort((a, b) => b.count - a.count);
+  state.locByKey = new Map(state.locations.map(l => [l.key, l]));
+}
+
+/* ---------- map ---------- */
+function initMap() {
+  state.map = L.map("map", { worldCopyJump: true, zoomControl: false }).setView([53.5, -2.5], 6);
+  L.control.zoom({ position: "topright" }).addTo(state.map);   // clear of the "← Data Hub" link
+  // OpenStreetMap's standard tiles need no key (CARTO's now do).
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, minZoom: 2, crossOrigin: true,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+  }).addTo(state.map);
+  state.cluster = L.markerClusterGroup({
+    maxClusterRadius: 48, showCoverageOnHover: false, chunkedLoading: true, spiderfyOnMaxZoom: true,
+    iconCreateFunction: c => {
+      const n = c.getAllChildMarkers().reduce((a, m) => a + (m.options.count || 0), 0);
+      const d = Math.round(30 + 7 * Math.log2(1 + n / 10));
+      return L.divIcon({ html: `<span>${n >= 10000 ? Math.round(n / 1000) + "k" : fmt(n)}</span>`, className: "pm-cluster", iconSize: [d, d] });
+    }
+  });
+  state.map.addLayer(state.cluster);
+  state.map.on("moveend", debounce(writeHash, 300));
+  state.map.on("click", e => {
+    if (state.mode !== "heat") return;
+    // In heat-map mode, a click selects the nearest place within 30 pixels.
+    const p = state.map.latLngToContainerPoint(e.latlng);
+    let best = null, bestD = 30;
+    for (const l of state.locations) {
+      const d = p.distanceTo(state.map.latLngToContainerPoint([l.lat, l.lon]));
+      if (d < bestD) { best = l; bestD = d; }
+    }
+    if (best) selectLocation(best.key, { popup: true });
+  });
+}
+
+function dotIcon(loc) {
+  const d = Math.round(18 + 6 * Math.log2(1 + loc.count));
+  const kind = loc.dep && loc.men ? "both" : loc.dep ? "dep" : "men";
+  return L.divIcon({ html: `<span>${loc.count >= 1000 ? (loc.count / 1000).toFixed(1).replace(/\.0$/, "") + "k" : loc.count}</span>`, className: `pm-dot ${kind}${state.selected === loc.key ? " selected" : ""}`, iconSize: [d, d] });
+}
+
+function drawMap(fit) {
+  state.cluster.clearLayers();
+  state.markers.clear();
+  if (state.heat) { state.map.removeLayer(state.heat); state.heat = null; }
+  if (state.mode === "heat" && typeof L.heatLayer === "function") {
+    const max = Math.log1p(state.locations[0]?.count || 1);
+    state.heat = L.heatLayer(state.locations.map(l => [l.lat, l.lon, Math.max(.15, Math.log1p(l.count) / max)]),
+      { radius: 26, blur: 22, maxZoom: 10, minOpacity: .3, max: 1 }).addTo(state.map);
+  } else {
+    const markers = state.locations.map(loc => {
+      const m = L.marker([loc.lat, loc.lon], { icon: dotIcon(loc), count: loc.count, title: `${loc.label}: ${plural(loc.count, "photograph")}`, riseOnHover: true });
+      m.on("click", () => selectLocation(loc.key, { popup: true }));
+      state.markers.set(loc.key, m);
+      return m;
+    });
+    state.cluster.addLayers(markers);
+  }
+  if (fit && state.locations.length) {
+    const b = L.latLngBounds(state.locations.slice(0, 400).map(l => [l.lat, l.lon]));
+    state.map.fitBounds(b, { padding: [30, 30], maxZoom: 10 });
+  }
+}
+
+/* ---------- lists ---------- */
+function entryHtml(photo, mentions) {
+  const kinds = new Set(mentions.map(m => m.kind));
+  const what = photo.activity || photo.title || "Untitled photograph";
+  const where = [...new Set(mentions.map(m => m.name.split(",")[0]))].join("; ");
+  const m0 = mentions[0];
+  return `<li class="${kinds.has("dep") ? "dep" : "men"}">
+    <div class="entry-what">${photo.url ? `<a href="${esc(photo.url)}" target="_blank" rel="noopener" title="Open the catalogue entry">${esc(what)}</a>` : esc(what)}</div>
+    <div class="entry-meta">${photo.year || "year unknown"} · ${esc(where)} (${[...kinds].map(k => k === "dep" ? "depicted" : "mentioned").join(" and ")}${m0.conf !== null ? `, confidence ${Math.round(m0.conf * 100)}%` : ""}) · ${esc(photo.id)}</div>
+    ${m0.rat ? `<div class="entry-why">${esc(m0.rat)}${m0.asWritten && norm(m0.asWritten) !== norm(m0.name.split(",")[0]) ? ` Written as “${esc(m0.asWritten)}”.` : ""}</div>` : ""}
+    <div class="entry-links">${photo.url ? `<a href="${esc(photo.url)}" target="_blank" rel="noopener">Catalogue entry ↗</a>` : ""}${photo.image ? `<a href="${esc(photo.image)}" target="_blank" rel="noopener">Image ↗</a> <button type="button" class="link small-print" data-thumb="${esc(photo.image)}">show here</button>` : ""}</div>
+  </li>`;
+}
+
+// "Kensington, Greater London, …" and "Kensington, London, …" are shown as one name.
+function shortPlaces(loc) {
+  const m = new Map();
+  for (const [name, c] of loc.places) { const k = name.split(",")[0].trim(); m.set(k, (m.get(k) || 0) + c); }
+  return [...m.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+function sortedPhotos(loc) {
+  return [...loc.photos.values()].sort((a, b) => (a.photo.year || 9999) - (b.photo.year || 9999) || a.photo.title.localeCompare(b.photo.title));
+}
+
+function popupHtml(loc) {
+  const places = shortPlaces(loc);
+  const list = sortedPhotos(loc).slice(0, CONFIG.popupPhotos);
+  return `<div class="popup-head"><strong>${esc(loc.label)}</strong> · ${plural(loc.count, "photograph")}
+      <div class="entry-meta">${places.slice(0, 6).map(([n, c]) => `${esc(n)} (${fmt(c)})`).join(", ")}${places.length > 6 ? `, and ${places.length - 6} more` : ""}</div></div>
+    <ol class="entry-list">${list.map(x => entryHtml(x.photo, x.mentions)).join("")}</ol>
+    ${loc.count > list.length ? `<p style="margin:8px 0 0"><button type="button" class="small" data-open-panel="${esc(loc.key)}">Show all ${fmt(loc.count)} in the side panel</button></p>` : ""}`;
+}
+
+function wireThumbs(root) {
+  root.querySelectorAll("[data-thumb]").forEach(b => b.addEventListener("click", () => {
+    const full = b.dataset.thumb;
+    const img = document.createElement("img");
+    img.className = "thumb"; img.alt = "Front of the print"; img.loading = "lazy";
+    img.src = full.replace(/\/large_(?!thumbnail)/, "/medium_thumbnail_");
+    img.onerror = () => { if (img.src !== full) img.src = full; };
+    b.replaceWith(img);
+  }));
+  root.querySelectorAll("[data-open-panel]").forEach(b => b.addEventListener("click", () => {
+    state.map.closePopup(); setTab("selected");
+  }));
+}
+
+function selectLocation(key, { popup = false, fly = false } = {}) {
+  const prev = state.selected;
+  state.selected = key; state.page = 1;
+  const loc = state.locByKey.get(key);
+  for (const k of [prev, key]) { const m = state.markers.get(k); const l = state.locByKey.get(k); if (m && l) m.setIcon(dotIcon(l)); }
+  if (!loc) { renderTab(); writeHash(); return; }
+  const open = () => {
+    if (!popup) return;
+    const pop = L.popup({ maxWidth: innerWidth < 640 ? 280 : 380, minWidth: innerWidth < 640 ? 230 : 310, maxHeight: innerWidth < 640 ? 280 : 360, autoPanPadding: [20, 20] })
+      .setLatLng([loc.lat, loc.lon]).setContent(popupHtml(loc)).openOn(state.map);
+    wireThumbs(pop.getElement());
+  };
+  const marker = state.markers.get(key);
+  if (fly && marker) state.cluster.zoomToShowLayer(marker, open);
+  else if (fly) { state.map.setView([loc.lat, loc.lon], Math.max(state.map.getZoom(), 11)); setTimeout(open, 300); }
+  else open();
+  if (state.tab === "selected" || innerWidth >= 980) setTab("selected", true);
+  writeHash();
+}
+
+function setTab(tab, quiet) {
+  state.tab = tab;
+  document.querySelectorAll(".tabs button").forEach(b => { b.classList.toggle("active", b.dataset.tab === tab); b.setAttribute("aria-selected", b.dataset.tab === tab); });
+  renderTab();
+  if (!quiet) writeHash();
+}
+
+function renderTab() {
+  const body = $("tabBody");
+  if (!state.ready) return;
+  if (state.tab === "places") {
+    const top = state.locations.slice(0, CONFIG.placesListed), max = top[0]?.count || 1;
+    body.innerHTML = top.length ? `<div class="section-title">Most photographed places${state.filtered.length < state.mentions.length ? " (filtered)" : ""}</div>` + top.map(l => {
+      const names = shortPlaces(l).map(x => x[0]);
+      const sub = names.length > 1 || names[0] !== l.label ? `<div class="small-print">${esc(names.slice(0, 4).join(", "))}${names.length > 4 ? "…" : ""}</div>` : "";
+      return `<div class="place-row"><div class="name"><button type="button" class="link" data-loc="${esc(l.key)}">${esc(l.label)}</button>${sub}</div><span class="bar"><i style="width:${100 * l.count / max}%"></i></span><span>${fmt(l.count)}</span></div>`;
+    }).join("") + (state.locations.length > top.length ? `<p class="small-print">and ${fmt(state.locations.length - top.length)} more places on the map.</p>` : "")
+      : `<div class="empty">No mapped places match the filters.</div>`;
+    body.querySelectorAll("[data-loc]").forEach(b => b.addEventListener("click", () => selectLocation(b.dataset.loc, { popup: true, fly: true })));
+  } else if (state.tab === "selected") {
+    const loc = state.locByKey.get(state.selected);
+    if (!loc) { body.innerHTML = `<div class="empty">Click a dot on the map, or a place in the Places list, to see its photographs here.</div>`; return; }
+    const all = sortedPhotos(loc), shown = all.slice(0, state.page * CONFIG.pageSize);
+    const places = shortPlaces(loc);
+    body.innerHTML = `<div class="section-title">${esc(loc.label)} · ${plural(loc.count, "photograph")}</div>
+      <p class="small-print">Place mentions here: ${places.slice(0, 12).map(([n, c]) => `${esc(n)} (${fmt(c)})`).join("; ")}${places.length > 12 ? `<details><summary>and ${fmt(places.length - 12)} more</summary>${places.slice(12).map(([n, c]) => `${esc(n)} (${fmt(c)})`).join("; ")}</details>` : ""}</p>
+      <ol class="entry-list">${shown.map(x => entryHtml(x.photo, x.mentions)).join("")}</ol>
+      ${all.length > shown.length ? `<p><button type="button" class="secondary small" id="morePhotos">Show ${Math.min(CONFIG.pageSize, all.length - shown.length)} more</button> <span class="small-print">${fmt(shown.length)} of ${fmt(all.length)}</span></p>` : ""}`;
+    wireThumbs(body);
+    const more = $("morePhotos");
+    if (more) more.addEventListener("click", () => { state.page++; renderTab(); });
+  } else {
+    const fixable = state.unmapped.filter(u => !u.broad), broad = state.unmapped.filter(u => u.broad);
+    const fixCount = fixable.reduce((a, u) => a + u.mentions.length, 0), broadCount = broad.reduce((a, u) => a + u.mentions.length, 0);
+    const row = u => `<div class="place-row" style="grid-template-columns:minmax(0,1fr) auto"><div class="name">${esc(u.name)} <span class="small-print">· ${esc(TYPE_LABELS[u.type] || u.type)}</span></div><span>${fmt(u.count)}</span></div>`;
+    body.innerHTML = `<p class="small-print">Places the gazetteer has no coordinates for. To add them, export the list, fill in <code>latitude</code> and <code>longitude</code>, and add it to the hub as a <code>place_gazetteer</code> lookup; it takes precedence over the generated gazetteer.</p>
+      <p><button type="button" class="secondary small" id="unmappedCsv">Export these as a gazetteer to fill in (CSV)</button></p>
+      <div class="section-title">Could be placed · ${plural(fixable.length, "name")}, ${plural(fixCount, "mention")}</div>
+      ${fixable.slice(0, 300).map(row).join("") || `<div class="empty">None.</div>`}
+      ${fixable.length > 300 ? `<p class="small-print">and ${fmt(fixable.length - 300)} more in the export.</p>` : ""}
+      <div class="section-title">Too broad to place (a country or region) · ${plural(broad.length, "name")}, ${plural(broadCount, "mention")}</div>
+      ${broad.slice(0, 60).map(row).join("") || `<div class="empty">None.</div>`}`;
+    $("unmappedCsv").addEventListener("click", exportUnmapped);
+  }
+}
+
+/* ---------- status ---------- */
+function renderStatus() {
+  const f = state.filtered, mapped = f.filter(m => m.geo).length;
+  const photos = new Set(f.map(m => m.photo.uid)).size;
+  const mappedPhotos = new Set(f.filter(m => m.geo).map(m => m.photo.uid)).size;
+  $("status").innerHTML = `<strong>${fmt(photos)}</strong> photographs with <strong>${fmt(f.length)}</strong> place mentions match. ` +
+    `<strong>${fmt(mapped)}</strong> mentions (${f.length ? Math.round(100 * mapped / f.length) : 0}%) are on the map, at <strong>${fmt(state.locations.length)}</strong> places, covering ${fmt(mappedPhotos)} photographs. ` +
+    `<span class="muted">Coordinates: ${esc(state.gazetteerSource || "none")}.</span>`;
+}
+
+/* ---------- exports ---------- */
+function csvText(rows) {
+  const q = v => { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  return "\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n");
+}
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+function exportCsv() {
+  const rows = [["uid", "identifier", "year", "place", "depicted_or_mentioned", "place_type", "confidence", "rationale", "latitude", "longitude", "mapped_at", "activity", "catalogue_url", "image_url"]];
+  for (const m of state.filtered) rows.push([m.photo.uid, m.photo.id, m.photo.year || "", m.name, m.kind === "dep" ? "depicted" : "mentioned", m.type, m.conf ?? "", m.rat,
+    m.geo ? m.geo.lat : "", m.geo ? m.geo.lon : "", m.geo ? m.geo.mapPlace : "", m.photo.activity, m.photo.url, m.photo.image]);
+  download("daily_herald_places.csv", csvText(rows), "text/csv;charset=utf-8");
+}
+function exportUnmapped() {
+  const rows = [["raw_place", "display_place", "latitude", "longitude", "place_type", "photographs", "too_broad"]];
+  // the places that can be located first, then the countries and regions
+  for (const u of [...state.unmapped].sort((a, b) => (a.broad - b.broad) || (b.count - a.count))) rows.push([u.name, u.name.split(",")[0], "", "", u.type, u.count, u.broad ? "yes" : ""]);
+  download("place_gazetteer_to_fill.csv", csvText(rows), "text/csv;charset=utf-8");
+}
+
+/* ---------- link state: #dep=1&men=1&decade=1930&types=settlement&conf=0.8&ph=…&q=…&sel=lat,lon&tab=…&mode=heat&c=lat,lon,zoom ---------- */
+function writeHash() {
+  if (!state.ready) return;
+  const f = state.filters, p = new URLSearchParams();
+  if (!f.dep) p.set("dep", "0");
+  if (f.men) p.set("men", "1");
+  if (f.decade) p.set("decade", f.decade);
+  if (f.types) p.set("types", [...f.types].join(","));
+  if (f.conf) p.set("conf", String(f.conf));
+  if (f.ph) p.set("ph", f.ph);
+  if (f.q) p.set("q", f.q);
+  if (state.selected) p.set("sel", state.selected);
+  if (state.tab !== "places") p.set("tab", state.tab);
+  if (state.mode === "heat") p.set("mode", "heat");
+  if (state.map) { const c = state.map.getCenter(); p.set("c", `${c.lat.toFixed(3)},${c.lng.toFixed(3)},${state.map.getZoom()}`); }
+  const hash = "#" + p.toString();
+  if (location.hash !== hash) history.replaceState(null, "", location.pathname + location.search + hash);
+}
+function readHash() {
+  const p = new URLSearchParams(location.hash.replace(/^#/, ""));
+  $("layerDep").checked = p.get("dep") !== "0";
+  $("layerMen").checked = p.get("men") === "1";
+  if (p.get("decade")) $("decade").value = p.get("decade");
+  if (p.get("types")) { const t = new Set(p.get("types").split(",")); $("types").querySelectorAll("input").forEach(i => { i.checked = t.has(i.dataset.type); }); }
+  if (p.get("conf")) $("conf").value = p.get("conf");
+  $("ph").value = p.get("ph") || ""; $("q").value = p.get("q") || "";
+  state.mode = p.get("mode") === "heat" ? "heat" : "dots";
+  state.tab = ["places", "selected", "unmapped"].includes(p.get("tab")) ? p.get("tab") : "places";
+  const c = (p.get("c") || "").split(",").map(Number);
+  return { sel: p.get("sel") || "", centre: c.length === 3 && c.every(Number.isFinite) ? c : null };
+}
+
+/* ---------- update cycle ---------- */
+function update(fit) {
+  readFilters();
+  applyFilters();
+  if (state.selected && !state.locByKey.has(state.selected)) state.selected = "";
+  state.map.closePopup();
+  drawMap(fit);
+  renderStatus();
+  renderTab();
+  writeHash();
+}
+function setMode(mode) {
+  state.mode = mode;
+  $("modeDots").classList.toggle("active", mode === "dots"); $("modeDots").setAttribute("aria-pressed", mode === "dots");
+  $("modeHeat").classList.toggle("active", mode === "heat"); $("modeHeat").setAttribute("aria-pressed", mode === "heat");
+  if (state.ready) { drawMap(false); writeHash(); }
+}
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+function wireControls() {
+  for (const id of ["layerDep", "layerMen", "decade", "conf"]) $(id).addEventListener("change", () => update(false));
+  $("conf").addEventListener("input", () => { $("confOut").textContent = Number($("conf").value) > 0 ? `${Math.round(Number($("conf").value) * 100)}%+` : "any"; });
+  $("ph").addEventListener("input", debounce(() => update(false), 300));
+  $("q").addEventListener("input", debounce(() => update(true), 350));
+  $("modeDots").addEventListener("click", () => setMode("dots"));
+  $("modeHeat").addEventListener("click", () => setMode("heat"));
+  $("resetBtn").addEventListener("click", () => {
+    $("layerDep").checked = true; $("layerMen").checked = false; $("decade").value = ""; $("conf").value = 0; $("ph").value = ""; $("q").value = "";
+    $("types").querySelectorAll("input").forEach(i => { i.checked = true; });
+    state.selected = ""; setMode("dots"); update(true); setTab("places");
+  });
+  $("copyBtn").addEventListener("click", e => {
+    writeHash();
+    const b = e.currentTarget, done = () => { const t = b.textContent; b.textContent = "Link copied"; setTimeout(() => { b.textContent = t; }, 1600); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(location.href).then(done, () => prompt("Copy this link:", location.href));
+    else prompt("Copy this link:", location.href);
+  });
+  $("csvBtn").addEventListener("click", exportCsv);
+  document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+}
+
+async function fetchAutoGazetteer() {
+  try { const r = await fetch(CONFIG.autoGazetteer); return r.ok ? await r.json() : null; } catch (_) { return null; }
+}
+
+function start(rows, gazetteerRows, source) {
+  loadGazetteer(gazetteerRows);
+  state.gazetteerSource = source;
+  ingest(rows);
+  const h = readHash();
+  setMode(state.mode);
+  state.ready = true;
+  readFilters(); applyFilters();
+  if (h.centre) state.map.setView([h.centre[0], h.centre[1]], h.centre[2]);
+  drawMap(!h.centre);
+  renderStatus();
+  setTab(state.tab, true);
+  if (h.sel && state.locByKey.has(h.sel)) selectLocation(h.sel, { popup: true });
+  writeHash();
+}
+
+initMap();
+wireControls();
+const autoGazetteer = fetchAutoGazetteer();
+HubData.load("compact_v6", async (rows, info) => {
+  let gaz = info.extra.place_gazetteer, source = "the hub’s place gazetteer";
+  if (!gaz || !gaz.length) { gaz = await autoGazetteer; source = gaz && gaz.length ? "the generated place gazetteer" : "no gazetteer found"; }
+  start(rows, gaz || [], source);
+}, {
+  label: "structured records", optionalExtra: ["place_gazetteer"], quietFail: false,
+  onFail: () => { $("upload").classList.add("visible"); $("status").textContent = "Choose the structured JSON files to begin."; }
+});
+
+$("fileInput").addEventListener("change", async e => {
+  const rows = [];
+  for (const file of e.target.files) {
+    const j = JSON.parse(await file.text());
+    rows.push(...(Array.isArray(j) ? j : (j.records || [])));
+  }
+  const gaz = await autoGazetteer;
+  $("upload").classList.remove("visible");
+  start(rows, gaz || [], gaz && gaz.length ? "the generated place gazetteer" : "no gazetteer found");
+});
+</script>
+</body>
+</html>
