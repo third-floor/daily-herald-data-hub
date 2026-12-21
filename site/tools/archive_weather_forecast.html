@@ -549,6 +549,21 @@
     .theme-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 10px; margin: 12px 0; }
     .theme-rule { display: grid; gap: 5px; font-size: .88rem; }
     .theme-rule textarea { width: 100%; font: inherit; font-size: .84rem; padding: 7px; border: 1px solid var(--grey-300); border-radius: 6px; resize: vertical; }
+    .rank-item + .rank-item { margin-top: 2px; }
+    .rank-name { all: unset; cursor: pointer; font-weight: 800; color: var(--navy); display: flex; gap: 6px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+    .rank-name:hover, .rank-name:focus-visible { text-decoration: underline; }
+    .rank-name:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .rank-caret { color: var(--grey-600); font-size: .8rem; width: .8em; flex: none; }
+    .rank-entries { margin: 6px 0 12px 14px; max-height: 340px; overflow-y: auto; }
+    .entry-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .entry-list li { border-left: 4px solid var(--cyan); padding: 4px 0 4px 9px; font-size: .86rem; line-height: 1.35; }
+    .entry-what a { color: var(--navy); font-weight: 750; }
+    .entry-meta { color: var(--grey-600); font-size: .78rem; margin-top: 2px; }
+    .entry-links { margin-top: 2px; font-size: .78rem; }
+    .entry-links a { margin-right: 10px; font-weight: 750; }
+    .entry-more { margin-top: 6px; font-size: .8rem; }
+    .map-popup-head { margin-bottom: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--grey-300); }
+    .map-popup .entry-list li { font-size: .82rem; }
     .theme-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     @media (max-width: 980px) {
@@ -1742,7 +1757,7 @@ function renderMap(forecast) {
     for (const location of validLocations) {
       L.circleMarker([location.latitude, location.longitude], {
         radius: Math.max(10, 7 + 12 * Math.sqrt(location.count / maxCount)), stroke: false, fillOpacity: 0.01, interactive: true
-      }).bindPopup(locationPopup(location)).addTo(state.mapLayer);
+      }).bindPopup(() => locationPopup(location), popupOptions()).addTo(state.mapLayer);
     }
   } else {
     for (const location of validLocations) {
@@ -1750,7 +1765,7 @@ function renderMap(forecast) {
       const radius = 6 + 22 * Math.sqrt(location.count / maxCount);
       const marker = L.circleMarker([location.latitude, location.longitude], {
         radius, fillColor: definition.colour, color: "#ffffff", weight: 2, opacity: 1, fillOpacity: .77
-      }).bindPopup(locationPopup(location));
+      }).bindPopup(() => locationPopup(location), popupOptions());
       if (location.count >= Math.max(2, maxCount * .45)) {
         marker.bindTooltip(`${escapeHtml(location.display_place)} · ${location.count}`, { permanent: true, direction: "top", className: "marker-label", offset: [0, -radius] });
       }
@@ -1848,17 +1863,29 @@ function renderLocationRanking(forecast) {
   }
   const top = forecast.named.slice(0, 10);
   const maximum = top[0].count;
-  container.innerHTML = top.map(item => {
-    const sample = forecast.rows.find(r => r.display_place === item.key);
-    const definition = categoryDefinition(countBy(forecast.rows.filter(r => r.display_place === item.key), r => r.primary_category)[0]?.key);
-    const mapped = sample && sample.latitude !== null;
+  container.innerHTML = top.map((item, i) => {
+    const rows = forecast.rows.filter(r => r.display_place === item.key);
+    const definition = categoryDefinition(countBy(rows, r => r.primary_category)[0]?.key);
+    const mapped = rows[0] && rows[0].latitude !== null;
+    const open = state.openPlace === item.key;
     return `
-      <div class="rank-row">
-        <strong title="${mapped ? "" : "Not on the map: the gazetteer has no coordinates for this place"}">${escapeHtml(item.key)}${mapped ? "" : ' <span class="muted" aria-label="not mapped">◌</span>'}</strong>
-        <span class="rank-bar"><i style="width:${100 * item.count / maximum}%;background:${definition.colour}"></i></span>
-        <span>${item.count}</span>
+      <div class="rank-item${open ? " open" : ""}">
+        <div class="rank-row">
+          <button type="button" class="rank-name" data-place="${escapeHtml(item.key)}" aria-expanded="${open}" aria-controls="rankEntries${i}"
+            title="${mapped ? "Show the photographs" : "Show the photographs (this place isn’t on the map: the gazetteer has no coordinates for it)"}">
+            <span class="rank-caret" aria-hidden="true">${open ? "▾" : "▸"}</span>${escapeHtml(item.key)}${mapped ? "" : ' <span class="muted" aria-label="not mapped">◌</span>'}
+          </button>
+          <span class="rank-bar"><i style="width:${100 * item.count / maximum}%;background:${definition.colour}"></i></span>
+          <span>${item.count}</span>
+        </div>
+        <div class="rank-entries" id="rankEntries${i}" ${open ? "" : "hidden"}>${open ? entryListHtml(rows) : ""}</div>
       </div>`;
   }).join("");
+  container.querySelectorAll(".rank-name").forEach(button => button.addEventListener("click", () => {
+    const place = button.dataset.place;
+    state.openPlace = state.openPlace === place ? "" : place;
+    renderLocationRanking(forecast);
+  }));
 }
 
 function renderEvidence(forecast) {
@@ -2171,12 +2198,17 @@ function isSpecificPlace(place, gazetteerEntry) {
 }
 
 function locationPopup(location) {
-  const places = location.places.slice(0, 6).map(p => `${escapeHtml(p.key)} (${p.count})`).join(", ");
-  const breakdown = location.category_counts.slice(0, 4).map(item => `${escapeHtml(item.key)}: ${item.count}`).join("<br>");
-  return `<strong>${escapeHtml(location.display_place)}</strong><br>
-    ${location.count} ${plural(location.count, "image")}${places && !(location.places.length === 1 && location.places[0].key === location.display_place) ? `<br><span style="color:#555">${places}</span>` : ""}<br>
-    Dominant activity: ${escapeHtml(location.dominant_category)}
-    ${breakdown ? `<hr style="border:0;border-top:1px solid #ddd">${breakdown}` : ""}`;
+  const places = location.places.map(p => p.key);
+  const several = places.length > 1 || (places.length === 1 && places[0] !== location.display_place);
+  const breakdown = location.category_counts.slice(0, 3).map(item => `${escapeHtml(item.key)} ${item.count}`).join(" · ");
+  return `<div class="map-popup">
+    <div class="map-popup-head">
+      <strong>${escapeHtml(location.display_place)}</strong> · ${location.count} ${plural(location.count, "photograph")}
+      ${several ? `<div class="entry-meta">${location.places.slice(0, 8).map(p => `${escapeHtml(p.key)} (${p.count})`).join(", ")}${location.places.length > 8 ? "…" : ""}</div>` : ""}
+      <div class="entry-meta">${breakdown}</div>
+    </div>
+    ${entryListHtml(location.rows, { showPlace: several })}
+  </div>`;
 }
 
 function frontImage(row) {
@@ -2329,6 +2361,33 @@ function startPage() {
 }
 
 startPage();
+
+// ===== Added functions =====
+function shortTitle(row) {
+  return clean(row.title).replace(/^A photographic print of\s*/i, "") || "Untitled record";
+}
+
+function entryListHtml(rows, { showPlace = false, limit = 200 } = {}) {
+  const sorted = [...rows].sort((a, b) => (a.calendar_year || 9999) - (b.calendar_year || 9999) || shortTitle(a).localeCompare(shortTitle(b)));
+  const shown = sorted.slice(0, limit);
+  return `<ol class="entry-list">${shown.map(row => {
+    const definition = categoryDefinition(row.primary_category);
+    const what = row.activity_description || shortTitle(row);
+    const image = row.image_links.length ? frontImage(row) : "";
+    return `<li style="border-left-color:${definition.colour}">
+      <div class="entry-what">${row.record_url
+        ? `<a href="${escapeHtml(row.record_url)}" target="_blank" rel="noopener" title="Open the catalogue entry">${escapeHtml(what)}</a>`
+        : escapeHtml(what)}</div>
+      <div class="entry-meta">${row.calendar_year || "year unknown"}${showPlace && row.display_place ? ` · ${escapeHtml(row.display_place)}` : ""} · ${definition.icon} ${escapeHtml(row.primary_category)} · ${escapeHtml(row.identifier)}</div>
+      <div class="entry-links">${row.record_url ? `<a href="${escapeHtml(row.record_url)}" target="_blank" rel="noopener">Catalogue entry ↗</a>` : ""}${image ? `<a href="${escapeHtml(image)}" target="_blank" rel="noopener">Image ↗</a>` : ""}</div>
+    </li>`;
+  }).join("")}</ol>${sorted.length > shown.length ? `<div class="muted entry-more">and ${(sorted.length - shown.length).toLocaleString()} more</div>` : ""}`;
+}
+
+function popupOptions() {
+  const narrow = window.innerWidth < 640;
+  return { maxWidth: narrow ? 270 : 360, minWidth: narrow ? 220 : 300, maxHeight: narrow ? 260 : 340, autoPanPadding: [20, 20] };
+}
 </script>
 </body>
 </html>
