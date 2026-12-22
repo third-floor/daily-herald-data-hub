@@ -21,7 +21,9 @@
   --mono:'SF Mono','Fira Code','Fira Mono','Roboto Mono',monospace;
 }
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;}
-.app{display:grid;grid-template-rows:auto auto auto 1fr;height:100vh;overflow:hidden;}
+.app{display:flex;flex-direction:column;height:100vh;overflow:hidden;}
+.app>*{flex-shrink:0;}
+.app>.panels.active{flex:1 1 auto;min-height:0;}
 .header{padding:10px 20px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-shrink:0;}
 .header-left{display:flex;align-items:center;gap:14px;}
 .logo{font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--text);}
@@ -214,6 +216,70 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
 .img-thumb-strip{display:flex;gap:6px;overflow-x:auto;margin-top:6px;padding-bottom:4px;scrollbar-width:thin;}
 .img-thumb-strip::-webkit-scrollbar{height:4px;}
 .img-thumb-strip::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+/* 22 Dec: settings bar, tool rows, new tabs */
+.settings-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:8px 24px;background:var(--surface);border-bottom:1px solid var(--border);font-size:12px;color:var(--text2);}
+.settings-bar label{display:inline-flex;gap:6px;align-items:center;cursor:pointer;}
+.settings-bar select{padding:4px 8px;font-size:12px;}
+.sb-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);}
+.sb-small{font-size:11px;color:var(--text3);}
+.stop-editor{padding:12px 24px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.stop-editor textarea{width:100%;font:12px/1.5 var(--mono);padding:8px;border:1px solid var(--border);border-radius:var(--radius);margin:6px 0;}
+.tool-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:12px;font-size:12px;color:var(--text2);}
+.tool-row label{display:inline-flex;gap:6px;align-items:center;}
+.tool-row .search-bar{flex:1 1 260px;}
+.tool-summary{font-size:12px;color:var(--text2);line-height:1.55;margin-bottom:12px;}
+.muted-note{font-size:11px;color:var(--text3);}
+.ta-btn{padding:7px 13px;background:var(--purple);color:#fff;border:1px solid var(--purple);border-radius:var(--radius);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;}
+.ta-btn.secondary{background:var(--surface);color:var(--purple);border-color:var(--purple-b);}
+.ta-btn.small{padding:4px 9px;font-size:11px;}
+.ta-btn:hover{filter:brightness(1.08);}
+.link-btn{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;font-family:inherit;}
+.link-btn:hover,.link-btn:focus-visible{color:var(--purple);}
+.filter-chip:not(:empty){display:inline-flex;gap:8px;align-items:center;padding:4px 10px;border-radius:12px;background:var(--amber-l);border:1px solid var(--amber-b);color:var(--amber);font-size:12px;font-weight:600;margin-bottom:10px;width:max-content;}
+.kwic-src{font-size:10px;color:var(--text3);font-family:-apple-system,BlinkMacSystemFont,sans-serif;}
+.cat-link{color:var(--blue);text-decoration:none;font-size:11px;}
+.empty-inline{padding:14px;color:var(--text3);font-size:12px;background:var(--surface2);border-radius:var(--radius);}
+.data-table.compact th,.data-table.compact td{padding:6px 9px;}
+.subset-tag{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:800;font-size:12px;}
+.subset-tag.a{background:var(--purple);} .subset-tag.b{background:var(--teal);}
+.ky-head{display:flex;gap:8px;align-items:center;font-weight:700;font-size:13px;margin-bottom:8px;}
+.peak-list{margin:0 0 6px;padding-left:18px;font-size:12px;line-height:1.7;}
+.stamps-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:20px;align-items:start;}
+.st-row{cursor:pointer;} .st-row.active{background:var(--purple-l)!important;}
+.st-text{font-family:var(--mono);font-size:11px;}
+.stamp-detail{position:sticky;top:0;}
+.decade-bars{display:flex;gap:4px;align-items:flex-end;height:90px;margin:8px 0 14px;}
+.decade-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:10px;color:var(--text3);}
+.decade-bar i{display:block;width:100%;background:var(--purple-b);border-radius:3px 3px 0 0;}
+.variant-list{margin:4px 0 10px;padding-left:18px;font:11px/1.6 var(--mono);}
+.id-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;}
+.img-ondemand{display:grid;gap:6px;justify-items:start;}
+.img-grid{display:flex;flex-wrap:wrap;gap:8px;}
+.img-grid figure{margin:0;}
+.img-grid img{max-width:220px;border-radius:6px;border:1px solid var(--border);display:block;background:var(--surface2);}
+.img-grid figcaption{font-size:10px;color:var(--text3);margin-top:3px;}
+.img-grid figcaption a{color:var(--blue);}
+.img-none{border:1px solid var(--border);border-radius:var(--radius);padding:16px;font-size:12px;color:var(--text3);text-align:center;}
+@media(max-width:900px){
+  .app{height:auto;min-height:100vh;overflow:visible;}
+  .panels{height:auto;overflow:visible;}
+  .header{flex-wrap:wrap;gap:8px;padding:10px 12px;}
+  .header>div:last-child{flex-wrap:wrap;justify-content:flex-start!important;gap:8px!important;}
+  .global-search-wrap{flex:1 1 100%;}
+  #global-modality-filter{max-width:100%;flex:1 1 auto;}
+  .settings-bar label{flex-wrap:wrap;}
+  .card{min-width:0;padding:14px;}
+  .tool-row>*{max-width:100%;}
+  .tool-row select{max-width:100%;}
+  .grid-2,.stamps-layout{grid-template-columns:1fr;}
+  .grid-4{grid-template-columns:1fr 1fr!important;}
+  #tab-records.active,#tab-photographers.active,#tab-entities.active{height:85vh;overflow:hidden;}
+  #tab-overview .card>div[style*="display:flex"]{flex-wrap:wrap;}
+  .panels{padding:12px;}
+  .settings-bar{padding:8px 12px;}
+  .stamp-detail{position:static;}
+  #kwic-table{font-size:11px;}
+}
 @media(prefers-color-scheme:dark){
   :root{--bg:#1a1916;--surface:#222220;--surface2:#2a2927;--surface3:#323130;--border:#3a3936;--border2:#4a4945;--text:#f0ede8;--text2:#a0998f;--text3:#6a6560;--purple:#7F77DD;--purple-l:#26215C;}
 }
@@ -225,7 +291,7 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
 <!-- LOAD SCREEN -->
 <div id="load-screen">
   <div class="load-card">
-    <h2>Photograph Archive Explorer</h2>
+    <h2>Textual Analysis</h2>
     <p>Explore the language of photograph backs — text elements, typologies, and linguistic patterns across your archive.</p>
     <div class="load-drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <div class="drop-icon">📂</div>
@@ -267,7 +333,7 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
 <div class="app">
   <header class="header">
     <div class="header-left">
-      <div class="logo">Photograph Archive <span>/ Linguistic Explorer</span></div>
+      <div class="logo">Daily Herald <span>/ Textual Analysis</span></div>
     </div>
     <div style="display:flex;align-items:center;gap:12px;flex:1;justify-content:flex-end;">
       <div class="global-search-wrap">
@@ -275,13 +341,8 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
         <input type="text" id="global-search" placeholder="Search records, words, people, places…" oninput="runGlobalSearch(this.value)" onfocus="openGlobalSearch()" onblur="setTimeout(closeGlobalSearch,200)">
         <div class="global-search-results" id="global-search-results"></div>
       </div>
-      <select id="global-modality-filter" onchange="initAnalysis()" style="padding:4px 8px;border-radius:4px;font-size:12px;">
+      <select id="global-modality-filter" onchange="initAnalysis()" style="padding:4px 8px;border-radius:4px;font-size:12px;" aria-label="Text type">
         <option value="ALL">All text types</option>
-        <option value="ACTIVITY">Activity descriptions</option>
-        <option value="typed_label">Typed labels</option>
-        <option value="rubber_stamp">Rubber stamps</option>
-        <option value="handwritten_annotation">Handwritten</option>
-        <option value="printed_accession_number">Printed accession</option>
       </select>
       <div class="stats-bar">
         <div class="stat-item"><strong id="stat-records">0</strong> records</div>
@@ -298,6 +359,21 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
     <button class="ds-compare-toggle" id="compare-toggle" onclick="toggleCompareMode()" style="display:none"><span class="tog-dot"></span> Compare mode</button>
   </div>
 
+  <div class="settings-bar" aria-label="Analysis settings">
+    <span class="sb-label">Counting</span>
+    <label>Legibility <select id="leg-filter" onchange="initAnalysis()"><option value="all">All text</option><option value="clear_partial" selected>Leave out illegible text</option><option value="clear">Clear text only</option></select></label>
+    <label title="Stamps, labels and notes that recur word for word, such as “Daily Herald copyright photograph. Number to be quoted when ordering”. Search in context and Stamps &amp; formulae always include them."><input type="checkbox" id="drop-formula" checked onchange="initAnalysis()"> Leave out stamp formulae</label>
+    <label title="How often a text must recur to count as a formula"><span class="sb-small">recurring</span> <select id="formula-min" onchange="initAnalysis()"><option value="5">5+</option><option value="10" selected>10+</option><option value="25">25+</option><option value="50">50+</option></select> <span class="sb-small">times</span></label>
+    <label><input type="checkbox" id="drop-numbers" checked onchange="initAnalysis()"> Leave out numbers</label>
+    <button class="ta-btn secondary small" onclick="toggleStopEditor()">Words left out…</button>
+    <span id="settings-note" class="muted-note"></span>
+  </div>
+  <div id="stop-editor" class="stop-editor" hidden>
+    <p class="muted-note">Words that are never counted (they still show in Search in context). Separate them with commas. Saved in this browser.</p>
+    <textarea id="stop-text" rows="4"></textarea>
+    <div class="tool-row"><button class="ta-btn" onclick="applyStopwords()">Apply</button><button class="ta-btn secondary" onclick="addSuggestedStopwords()">Add stamp words (copyright, photograph, daily, herald…)</button><button class="ta-btn secondary" onclick="resetStopwords()">Reset to the built-in list</button><span id="stop-note" class="muted-note"></span></div>
+  </div>
+
   <div class="tabs-row">
     <span class="tab-group-label">Explore</span>
     <button class="tab active" data-tab="overview" onclick="switchTab('overview',this)">Typology</button>
@@ -305,6 +381,9 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
     <button class="tab" data-tab="kwic" onclick="switchTab('kwic',this)">Search in context <span style="font-size:10px;opacity:.6;">(KWIC)</span></button>
     <button class="tab" data-tab="collocates" onclick="switchTab('collocates',this)">Word associations</button>
     <button class="tab" data-tab="trends" onclick="switchTab('trends',this)">Language over time</button>
+    <button class="tab" data-tab="keyness" onclick="switchTab('keyness',this)">Compare</button>
+    <button class="tab" data-tab="phrases" onclick="switchTab('phrases',this)">Phrases</button>
+    <button class="tab" data-tab="stamps" onclick="switchTab('stamps',this)">Stamps &amp; formulae</button>
     <span class="tab-group-label" style="margin-left:12px;">Browse</span>
     <button class="tab" data-tab="photographers" onclick="switchTab('photographers',this)">Photographers</button>
     <button class="tab" data-tab="entities" onclick="switchTab('entities',this)">People, places &amp; subjects</button>
@@ -374,7 +453,7 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
       <div class="card" style="grid-column:span 2">
         <div class="card-head">
           <span>Most frequent words <span style="font-weight:normal;font-size:10px;color:var(--text3)">(plurals grouped; stopwords excluded)</span></span>
-          <select id="lexical-n-select" onchange="renderLexicalCharts()"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option></select>
+          <span style="display:flex;gap:8px;align-items:center"><select id="lexical-n-select" onchange="renderLexicalCharts()"><option value="20">Top 20</option><option value="50">Top 50</option><option value="100">Top 100</option><option value="200">Top 200</option></select><button class="ta-btn secondary small" onclick="exportWords()">Export CSV</button></span>
         </div>
         <div style="overflow-y:auto;max-height:400px;border:1px solid var(--surface2);border-radius:var(--radius)">
           <div id="chart-words-container" style="position:relative;width:100%;height:400px;"><canvas id="chart-words"></canvas></div>
@@ -390,33 +469,115 @@ select,.search-bar{padding:8px 12px;border:1px solid var(--border);border-radius
 
   <!-- TAB: KWIC -->
   <div id="tab-kwic" class="panels">
-    <div class="card" style="height:100%">
-      <div class="card-head">Search in context <span class="info-tip" data-tip="Shows every occurrence of a word with surrounding text. Wildcards supported: farm* finds farm, farmer, farming. Click a record ID to open it.">?</span></div>
-      <input type="text" id="kwic-search" class="search-bar" placeholder="Enter a word — try wildcards like farm* or strik*" onkeyup="if(event.key==='Enter') runKWIC()">
-      <div style="overflow-y:auto;flex:1;border-radius:var(--radius)">
+    <div class="card" style="flex:1;min-height:0">
+      <div class="card-head">Search in context <span class="info-tip" data-tip="Every occurrence of a word or phrase with the words around it. A phrase: trade union. Wildcards: evacu* finds evacuee, evacuees, evacuation. Stamps and formulae are always included here.">?</span></div>
+      <div class="tool-row">
+        <input type="text" id="kwic-search" class="search-bar" style="margin:0" placeholder="A word, a phrase or a wildcard: farm*, trade union, evacu*" onkeyup="if(event.key==='Enter') runKWIC()">
+        <label>Context <select id="kwic-width" onchange="runKWIC()"><option value="5">5 words</option><option value="8" selected>8 words</option><option value="12">12 words</option></select></label>
+        <label>Sort by <select id="kwic-sort" onchange="runKWIC()"><option value="record">record</option><option value="year">year</option><option value="left">word before</option><option value="right">word after</option><option value="match">matched form</option></select></label>
+        <button class="ta-btn" onclick="runKWIC()">Search</button>
+        <button class="ta-btn secondary" onclick="exportKWIC()">Export CSV</button>
+      </div>
+      <div id="kwic-filter" class="filter-chip"></div>
+      <div id="kwic-summary" class="tool-summary"></div>
+      <div style="overflow:auto;flex:1;min-height:200px;border-radius:var(--radius)">
         <table class="data-table" id="kwic-table">
-          <thead><tr><th style="width:15%">Record</th><th style="width:32%;text-align:right">Words before</th><th style="width:20%;text-align:center">Search term</th><th style="width:32%">Words after</th></tr></thead>
-          <tbody id="kwic-body"><tr><td colspan="4" class="empty">Enter a word to see it in context.</td></tr></tbody>
+          <thead><tr><th style="width:130px">Record</th><th style="width:56px">Year</th><th style="text-align:right">Before</th><th style="text-align:center">Match</th><th>After</th></tr></thead>
+          <tbody id="kwic-body"><tr><td colspan="5" class="empty">Enter a word or phrase to see it in context.</td></tr></tbody>
         </table>
       </div>
+      <div id="kwic-more" class="tool-row" style="margin-top:10px"></div>
     </div>
   </div>
 
   <!-- TAB: Collocates -->
   <div id="tab-collocates" class="panels">
-    <div class="card" style="height:100%">
-      <div class="card-head">Words that appear together <span class="info-tip" data-tip="Words most often appearing within 5 words of your search term. Reveals how a word is typically used.">?</span></div>
-      <input type="text" id="colloc-search" class="search-bar" placeholder="Enter a word to see its most common neighbours (e.g. fashion, strike*)" onkeyup="if(event.key==='Enter') runCollocates()">
-      <div class="chart-container" style="min-height:500px"><canvas id="chart-collocates"></canvas></div>
+    <div class="card">
+      <div class="card-head">Word associations <span class="info-tip" data-tip="Words that appear near your word more often than chance would suggest. log-Dice finds typical partners; mutual information finds exclusive ones; raw counts favour common words.">?</span></div>
+      <div class="tool-row">
+        <input type="text" id="colloc-search" class="search-bar" style="margin:0" placeholder="A word, e.g. strike, fashion, evacuees" onkeyup="if(event.key==='Enter') runCollocates()">
+        <label>Within <select id="colloc-window" onchange="runCollocates()"><option value="1">1 word</option><option value="2">2 words</option><option value="3">3 words</option><option value="4" selected>4 words</option><option value="5">5 words</option></select></label>
+        <label>Rank by <select id="colloc-measure" onchange="runCollocates()"><option value="logdice" selected>log-Dice</option><option value="mi">mutual information</option><option value="count">times together</option></select></label>
+        <label>Near it in at least <select id="colloc-min" onchange="runCollocates()"><option value="2">2</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select> records</label>
+        <button class="ta-btn" onclick="runCollocates()">Find</button>
+        <button class="ta-btn secondary" onclick="exportCollocates()">Export CSV</button>
+      </div>
+      <div id="colloc-summary" class="tool-summary"></div>
+      <div class="grid-2" style="margin-bottom:0">
+        <div class="chart-container" style="min-height:520px"><canvas id="chart-collocates"></canvas></div>
+        <div id="colloc-table" style="overflow:auto;max-height:540px"></div>
+      </div>
     </div>
   </div>
 
   <!-- TAB: Temporal trends -->
   <div id="tab-trends" class="panels">
-    <div class="card" style="height:100%">
-      <div class="card-head">Track words over time <span class="info-tip" data-tip="Enter comma-separated words. Wildcards supported (sol* matches soldier, soldiers). Shows frequency per year.">?</span></div>
-      <input type="text" id="trend-search" class="search-bar" placeholder="Enter words separated by commas (e.g. war, peace, soldier*)" onkeyup="if(event.key==='Enter') runTrends()">
+    <div class="card">
+      <div class="card-head">Language over time <span class="info-tip" data-tip="How often words or phrases appear in each year or decade. Per 10,000 words corrects for how much text survives from each period. Click a point to read those passages.">?</span></div>
+      <div class="tool-row">
+        <input type="text" id="trend-search" class="search-bar" style="margin:0" placeholder="Words or phrases, separated by commas: war, evacu*, holiday, trade union" onkeyup="if(event.key==='Enter') runTrends()">
+        <label>By <select id="trend-by" onchange="runTrends()"><option value="year">year</option><option value="decade">decade</option></select></label>
+        <label>Show <select id="trend-measure" onchange="runTrends()"><option value="rate" selected>per 10,000 words</option><option value="raw">raw counts</option></select></label>
+        <button class="ta-btn" onclick="runTrends()">Show</button>
+        <button class="ta-btn secondary" onclick="exportTrends()">Export CSV</button>
+      </div>
       <div class="chart-container" style="min-height:400px"><canvas id="chart-timeline"></canvas></div>
+      <div id="trend-summary" class="tool-summary" style="margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- TAB: Compare (keyness) -->
+  <div id="tab-keyness" class="panels">
+    <div class="card">
+      <div class="card-head">Compare two parts of the archive <span class="info-tip" data-tip="Words used significantly more in one part than the other, by log-likelihood (how sure) and log ratio (how big the difference is). Click a word to read it in context in that part.">?</span></div>
+      <div class="tool-row">
+        <span class="subset-tag a">A</span>
+        <select id="ky-a-kind" onchange="fillKeynessValues('a')"><option value="decade">Decade</option><option value="photographer">Photographer</option><option value="type">Text type</option></select>
+        <select id="ky-a-val"></select>
+        <span class="muted-note">against</span>
+        <span class="subset-tag b">B</span>
+        <select id="ky-b-kind" onchange="fillKeynessValues('b')"><option value="rest" selected>Everything else</option><option value="decade">Decade</option><option value="photographer">Photographer</option><option value="type">Text type</option></select>
+        <select id="ky-b-val" hidden></select>
+        <label>Words seen at least <select id="ky-min"><option value="5" selected>5</option><option value="10">10</option><option value="20">20</option></select> times</label>
+        <button class="ta-btn" onclick="runKeyness()">Compare</button>
+        <button class="ta-btn secondary" onclick="exportKeyness()">Export CSV</button>
+      </div>
+      <div id="ky-summary" class="tool-summary"></div>
+      <div class="grid-2" style="margin-bottom:0"><div id="ky-a-table" style="overflow:auto"></div><div id="ky-b-table" style="overflow:auto"></div></div>
+    </div>
+  </div>
+
+  <!-- TAB: Phrases -->
+  <div id="tab-phrases" class="panels">
+    <div class="card">
+      <div class="card-head">Recurring phrases <span class="info-tip" data-tip="Sequences of two to four words that recur across records: caption formulae, place names, titles of series. Untick “Leave out stamp formulae” to see the stamp wording too.">?</span></div>
+      <div class="tool-row">
+        <label>Length <select id="ph-n" onchange="runPhrases()"><option value="all" selected>2–4 words</option><option value="2">2 words</option><option value="3">3 words</option><option value="4">4 words</option></select></label>
+        <label>In at least <select id="ph-min" onchange="runPhrases()"><option value="3">3</option><option value="5" selected>5</option><option value="10">10</option><option value="25">25</option></select> records</label>
+        <input type="text" id="ph-filter" class="search-bar" style="margin:0;max-width:260px" placeholder="Containing… e.g. road, king" oninput="clearTimeout(window.__phT);window.__phT=setTimeout(runPhrases,300)">
+        <button class="ta-btn secondary" onclick="exportPhrases()">Export CSV</button>
+      </div>
+      <div id="ph-summary" class="tool-summary"></div>
+      <div id="ph-table" style="overflow:auto"></div>
+    </div>
+  </div>
+
+  <!-- TAB: Stamps & formulae -->
+  <div id="tab-stamps" class="panels">
+    <div class="stamps-layout">
+      <div class="card">
+        <div class="card-head">Stamps &amp; formulae <span class="info-tip" data-tip="Texts that recur word for word on the backs of prints (numbers aside): photographers’ name stamps, copyright and library stamps, standard labels. Click one for its years in use and the undated photographs that carry it.">?</span></div>
+        <div class="tool-row">
+          <select id="st-type" onchange="renderStamps()"><option value="ALL">All text types</option></select>
+          <label>Sort by <select id="st-sort" onchange="renderStamps()"><option value="records" selected>most records</option><option value="first">earliest in use</option><option value="last">latest in use</option><option value="undated">most undated photographs</option></select></label>
+          <input type="text" id="st-filter" class="search-bar" style="margin:0;max-width:240px" placeholder="Containing… e.g. copyright, keystone" oninput="clearTimeout(window.__stT);window.__stT=setTimeout(renderStamps,300)">
+          <label title="Dates and filing codes such as “# # #” or “k#”"><input type="checkbox" id="st-codes" onchange="renderStamps()"> include number-only codes</label>
+          <button class="ta-btn secondary" onclick="exportStamps()">Export CSV</button>
+        </div>
+        <div id="st-summary" class="tool-summary"></div>
+        <div id="st-table" style="overflow:auto"></div>
+      </div>
+      <div class="card stamp-detail" id="st-detail" hidden></div>
     </div>
   </div>
 
@@ -564,8 +725,16 @@ function decodeCapRef(code){
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function basicStem(w){if(w.length<=3)return w;if(w.endsWith('ies'))return w.slice(0,-3)+'y';if(w.endsWith('es')&&!w.match(/(ss|sh|ch|x)es$/))return w.slice(0,-1);if(w.endsWith('s')&&!w.endsWith('ss'))return w.slice(0,-1);return w;}
-function tokenize(t){return t.toLowerCase().replace(/[^\w\s*]/g,'').split(/\s+/).filter(w=>w.length>1);}
-function matchQuery(t,q){if(q.includes('*')){const r=new RegExp('^'+q.replace(/\*/g,'.*')+'$');return r.test(t);}return t===q;}
+function tokenize(t) {
+  return (normText(t).match(/[a-z0-9]+(?:'[a-z]+)?/g) || []).filter(w => w.length > 1 || /\d/.test(w));
+}
+function matchQuery(t, q) {
+  if (q.includes("*")) {
+    const r = new RegExp("^" + q.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$");
+    return r.test(t);
+  }
+  return t === q;
+}
 
 function getStd(r){
   const arr=r.date_info&&r.date_info.date_standardised;
@@ -582,11 +751,11 @@ function classifyDate(r){
   if(raw.match(/\b\d{4}\b/)&&!UNCERTAIN_PATTERNS.some(p=>p.test(raw)))return'certain';
   return'uncertain';
 }
-function getYear(r){
-  const std=getStd(r);
-  if(std)return std.split('-')[0];
-  if(r.date){const m=r.date.match(/\b(1[89]\d{2}|20\d{2})\b/);if(m)return m[1];}
-  return'Unknown';
+function getYear(r) {
+  const std = getStd(r);
+  if (std) { const m = String(std).match(/^(1[89]\d{2}|20\d{2})\b/); if (m) return m[1]; }
+  if (r.date) { const m = String(r.date).match(/\b(1[89]\d{2}|20\d{2})\b/); if (m) return m[1]; }
+  return "Unknown";
 }
 
 function computeCompleteness(r){
@@ -648,70 +817,141 @@ dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag-over
 function loadScreenTask(tab){pendingTabAfterLoad=tab;}
 
 // ─── Tab switching ────────────────────────────────────────────────────────────
-function switchTab(tabId,btn){
-  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-  document.querySelectorAll('.panels').forEach(p=>p.classList.remove('active'));
-  if(btn)btn.classList.add('active');
-  const p=document.getElementById('tab-'+tabId);if(p)p.classList.add('active');
+function switchTab(tabId, btn) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".panels").forEach(p => p.classList.remove("active"));
+  if (!btn) btn = document.querySelector(`.tab[data-tab="${tabId}"]`);
+  if (btn) btn.classList.add("active");
+  const p = document.getElementById("tab-" + tabId); if (p) p.classList.add("active");
+  if (!masterCorpus.length) return;
+  if (tabId === "phrases" && !document.getElementById("ph-table").innerHTML) runPhrases();
+  if (tabId === "stamps") renderStamps();
+  if (tabId === "keyness") fillKeynessOptions();
 }
 
 // ─── Core analysis engine ─────────────────────────────────────────────────────
-function initAnalysis(){
-  if(!datasets.length)return;
-  try{
-  const globalFilter=document.getElementById('global-modality-filter').value;
-  originalRecords=compareMode?datasets.flatMap(ds=>ds.records):datasets[activeDatasetIdx].records;
-  masterCorpus=[];photographersMap={};globalDF={};
-  let totalWords=0,wordFreqs={},stemToRaw={},modalityCounts={},verbosityData={};
+function initAnalysis() {
+  if (!datasets.length) return;
+  try {
+    SETTINGS = analysisSettings();
+    const typeFilter = SETTINGS.type, leg = SETTINGS.leg;
+    originalRecords = compareMode ? datasets.flatMap(ds => ds.records) : datasets[activeDatasetIdx].records;
+    recordById = new Map(originalRecords.map(r => [r.id, r]));
+    masterCorpus = []; photographersMap = Object.create(null); globalDF = Object.create(null); phraseCache = {};
+    let totalWords = 0;
+    const modalityCounts = {}, verbosityData = {}, typesSeen = {};
 
-  originalRecords.forEach(r=>{
-    const year=getYear(r);
-    if(r.photographers&&Array.isArray(r.photographers)){
-      r.photographers.forEach(p=>{if(!photographersMap[p.name])photographersMap[p.name]=[];photographersMap[p.name].push(r.id);});
-    }
-    if(r.activity&&(globalFilter==='ALL'||globalFilter==='ACTIVITY')){
-      const tokens=tokenize(r.activity);totalWords+=tokens.length;
-      masterCorpus.push({id:r.id,year,text:r.activity,tokens,source:'activity'});
-      tokens.forEach(w=>{if(!STOPWORDS.has(w)){const s=basicStem(w);wordFreqs[s]=(wordFreqs[s]||0)+1;stemToRaw[s]=w;}});
-    }
-    if(r.te&&Array.isArray(r.te)){
-      r.te.forEach(te=>{
-        const type=te.type||'unknown';
-        if(globalFilter!=='ALL'&&globalFilter!==type)return;
-        modalityCounts[type]=(modalityCounts[type]||0)+1;
-        const tokens=tokenize(te.text);totalWords+=tokens.length;
-        if(!verbosityData[type])verbosityData[type]={words:0,count:0};
-        verbosityData[type].words+=tokens.length;verbosityData[type].count+=1;
-        masterCorpus.push({id:r.id,year,text:te.text,tokens,source:type});
-        tokens.forEach(w=>{if(!STOPWORDS.has(w)){const s=basicStem(w);wordFreqs[s]=(wordFreqs[s]||0)+1;stemToRaw[s]=w;}});
+    // 1. Every text, with its formula key, before any filter.
+    const keyCount = new Map();
+    const allTexts = [];
+    originalRecords.forEach(r => {
+      const year = getYear(r);
+      if (Array.isArray(r.photographers)) r.photographers.forEach(p => { if (!p || !p.name) return; (photographersMap[p.name] = photographersMap[p.name] || []).push(r.id); });
+      if (r.activity) allTexts.push({ id: r.id, year, text: r.activity, source: "activity", leg: "clear" });
+      if (Array.isArray(r.te)) r.te.forEach(te => {
+        const type = te.type || "unknown";
+        typesSeen[type] = (typesSeen[type] || 0) + 1;
+        const doc = { id: r.id, year, text: te.text || "", source: type, leg: te.leg || "clear" };
+        doc.key = formulaKey(doc.text);
+        if (doc.key) keyCount.set(doc.key, (keyCount.get(doc.key) || 0) + 1);
+        allTexts.push(doc);
       });
-    }
-  });
+    });
+    buildTypeOptions(typesSeen);
 
-  Object.keys(photographersMap).forEach(pName=>{
-    const pw=new Set(),pIds=new Set(photographersMap[pName]);
-    masterCorpus.forEach(doc=>{if(pIds.has(doc.id))doc.tokens.forEach(w=>{if(!STOPWORDS.has(w))pw.add(basicStem(w));});});
-    pw.forEach(s=>{globalDF[s]=(globalDF[s]||0)+1;});
-  });
+    // 2. Apply the text-type and legibility filters; mark formulae.
+    allTexts.forEach(doc => {
+      if (doc.source === "activity") { if (typeFilter !== "ALL" && typeFilter !== "ACTIVITY") return; }
+      else if (typeFilter !== "ALL" && typeFilter !== doc.source) return;
+      if (leg === "clear" && doc.leg !== "clear") return;
+      if (leg === "clear_partial" && doc.leg === "illegible") return;
+      doc.tokens = tokenize(doc.text);
+      doc.formula = doc.source !== "activity" && !!doc.key && keyCount.get(doc.key) >= SETTINGS.formulaMin;
+      masterCorpus.push(doc);
+      totalWords += doc.tokens.length;
+      if (doc.source !== "activity") {
+        modalityCounts[doc.source] = (modalityCounts[doc.source] || 0) + 1;
+        (verbosityData[doc.source] = verbosityData[doc.source] || { words: 0, count: 0 });
+        verbosityData[doc.source].words += doc.tokens.length; verbosityData[doc.source].count += 1;
+      }
+    });
+    formulaTemplates = null;   // rebuilt when the Stamps tab opens
+    formulaKeyCount = keyCount;
 
-  sortedWordsArray=Object.entries(wordFreqs).map(([s,c])=>({stem:s,word:stemToRaw[s],count:c})).sort((a,b)=>b.count-a.count);
+    // 2b. Formula wording inside longer texts ("… Daily Herald copyright photograph, number to be
+    // quoted when ordering"): three-word sequences found mostly in formulae are learned from the
+    // formulae themselves and, when formulae are left out, removed from the other texts too.
+    boilerTrigrams = new Set();
+    const tri = new Map();
+    masterCorpus.forEach(d => {
+      if (d.source === "activity") return;
+      const t = d.tokens;
+      for (let i = 0; i + 3 <= t.length; i++) {
+        if (/\d/.test(t[i] + t[i + 1] + t[i + 2])) continue;
+        const k = t[i] + " " + t[i + 1] + " " + t[i + 2];
+        let e = tri.get(k); if (!e) { e = [0, 0]; tri.set(k, e); }
+        e[1]++; if (d.formula) e[0]++;
+      }
+    });
+    tri.forEach((e, k) => { if (e[0] >= 50 && e[0] / e[1] >= 0.6) boilerTrigrams.add(k); });
+    let strippedWords = 0;
+    masterCorpus.forEach(d => {
+      d.ctoks = d.tokens;
+      if (!SETTINGS.dropFormula || d.formula || d.source === "activity" || !boilerTrigrams.size) return;
+      const t = d.tokens, keep = new Array(t.length).fill(true);
+      let any = false;
+      for (let i = 0; i + 3 <= t.length; i++) if (boilerTrigrams.has(t[i] + " " + t[i + 1] + " " + t[i + 2])) { keep[i] = keep[i + 1] = keep[i + 2] = false; any = true; }
+      if (any) { d.ctoks = t.filter((w, i) => keep[i]); strippedWords += t.length - d.ctoks.length; }
+    });
 
-  document.getElementById('stat-records').innerText=originalRecords.length;
-  document.getElementById('stat-words').innerText=totalWords.toLocaleString();
+    // 3. Word counts over the counted texts.
+    const wordFreqs = Object.create(null), stemToRaw = Object.create(null);
+    tokenTotals = Object.create(null); countedTokens = 0;
+    countingDocs().forEach(doc => doc.ctoks.forEach(w => {
+      if (!countable(w)) return;
+      countedTokens++;
+      tokenTotals[w] = (tokenTotals[w] || 0) + 1;
+      const s = basicStem(w); wordFreqs[s] = (wordFreqs[s] || 0) + 1; stemToRaw[s] = w;
+    }));
+    sortedWordsArray = Object.entries(wordFreqs).map(([s, c]) => ({ stem: s, word: stemToRaw[s], count: c })).sort((a, b) => b.count - a.count);
 
-  renderTypologyCharts(modalityCounts,verbosityData);
-  renderLexicalCharts();
-  renderPhotographerList();
-  buildEntityIndex();
-  renderEntityTypeNav();
-  buildRecordsData();
-  renderRecordsTab();
-  renderOverviewMetrics();
+    // 4. Photographer document frequencies, from an index (was: every photographer × every text).
+    const docsById = new Map();
+    countingDocs().forEach(d => { if (!docsById.has(d.id)) docsById.set(d.id, []); docsById.get(d.id).push(d); });
+    Object.keys(photographersMap).forEach(pName => {
+      const pw = new Set();
+      new Set(photographersMap[pName]).forEach(id => (docsById.get(id) || []).forEach(doc => doc.ctoks.forEach(w => { if (countable(w)) pw.add(basicStem(w)); })));
+      pw.forEach(s => { globalDF[s] = (globalDF[s] || 0) + 1; });
+    });
 
-  if(charts.collocates)charts.collocates.destroy();
-  if(charts.timeline)charts.timeline.destroy();
-  document.getElementById('kwic-body').innerHTML='<tr><td colspan="4" class="empty">Enter a word to see it in context.</td></tr>';
-  }catch(err){alert('Error analysing dataset: '+err.message+'\n\nRecord that may have caused it: check records without dates or with unusual field structures.\n\n'+err.stack);}
+    document.getElementById("stat-records").innerText = fmtN(originalRecords.length);
+    document.getElementById("stat-words").innerText = fmtN(totalWords);
+    const formulaDocs = masterCorpus.filter(d => d.formula).length;
+    document.getElementById("settings-note").textContent =
+      `Counting ${fmtN(countedTokens)} words in ${fmtN(countingDocs().length)} texts` +
+      (SETTINGS.dropFormula ? `; ${fmtN(formulaDocs)} stamp formulae left out, and ${fmtN(strippedWords)} words of formula wording (${fmtN(boilerTrigrams.size)} patterns) removed from other texts` : `; ${fmtN(formulaDocs)} stamp formulae included`) + ".";
+
+    renderTypologyCharts(modalityCounts, verbosityData);
+    renderLexicalCharts();
+    renderPhotographerList();
+    buildEntityIndex();
+    renderEntityTypeNav();
+    buildRecordsData();
+    renderRecordsTab();
+    renderOverviewMetrics();
+    fillKeynessOptions();
+
+    if (charts.collocates) charts.collocates.destroy();
+    if (charts.timeline) charts.timeline.destroy();
+    document.getElementById("kwic-body").innerHTML = '<tr><td colspan="5" class="empty">Enter a word or phrase to see it in context.</td></tr>';
+    ["kwic-summary", "kwic-more", "colloc-summary", "colloc-table", "trend-summary", "ky-summary", "ky-a-table", "ky-b-table"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ""; });
+    const active = document.querySelector(".tab.active");
+    if (active && active.dataset.tab === "phrases") runPhrases();
+    if (active && active.dataset.tab === "stamps") renderStamps();
+  } catch (err) {
+    console.error(err);
+    document.getElementById("settings-note").textContent = "Error analysing the dataset: " + err.message;
+  }
 }
 
 // ─── Overview metrics ─────────────────────────────────────────────────────────
@@ -764,13 +1004,17 @@ function renderTypologyCharts(modality,verbosity){
   renderModalityOverTime(modality);
 }
 
-function renderModalityOverTime(modality){
-  const types=Object.keys(modality),allYears=new Set();
-  masterCorpus.forEach(d=>{if(d.year!=='Unknown')allYears.add(d.year);});
-  const sortedYears=Array.from(allYears).sort();if(sortedYears.length<2)return;
-  const dsets=types.map((type,i)=>({label:type.replace(/_/g,' '),data:sortedYears.map(y=>masterCorpus.filter(d=>d.year===y&&d.source===type).length),borderColor:colorPalette[i%colorPalette.length],backgroundColor:colorPalette[i%colorPalette.length],fill:false,tension:.3}));
-  if(charts.modalityTime)charts.modalityTime.destroy();
-  charts.modalityTime=new Chart(document.getElementById('chart-modality-time'),{type:'line',data:{labels:sortedYears,datasets:dsets},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+function renderModalityOverTime(modality) {
+  const types = Object.keys(modality), byYear = {};
+  masterCorpus.forEach(d => {
+    if (d.year === "Unknown" || d.source === "activity") return;
+    (byYear[d.year] = byYear[d.year] || {})[d.source] = (byYear[d.year][d.source] || 0) + 1;
+  });
+  const sortedYears = Object.keys(byYear).sort();
+  if (charts.modalityTime) charts.modalityTime.destroy();
+  if (sortedYears.length < 2) return;
+  const dsets = types.map((type, i) => ({ label: type.replace(/_/g, " "), data: sortedYears.map(y => byYear[y][type] || 0), borderColor: colorPalette[i % colorPalette.length], backgroundColor: colorPalette[i % colorPalette.length], fill: false, tension: .3, pointRadius: 0 }));
+  charts.modalityTime = new Chart(document.getElementById("chart-modality-time"), { type: "line", data: { labels: sortedYears, datasets: dsets }, options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
 }
 
 function renderPublicationsChart(){
@@ -841,35 +1085,150 @@ function searchWordRank(){
 }
 
 // ─── KWIC ─────────────────────────────────────────────────────────────────────
-function runKWIC(){
-  const q=document.getElementById('kwic-search').value.trim().toLowerCase(),tbody=document.getElementById('kwic-body');
-  tbody.innerHTML='';if(!q){tbody.innerHTML='<tr><td colspan="4" class="empty">Enter a word.</td></tr>';return;}
-  let html='';
-  masterCorpus.forEach(doc=>{
-    const idx=[];doc.tokens.forEach((t,i)=>{if(matchQuery(t,q))idx.push(i);});
-    idx.forEach(i=>{const l=doc.tokens.slice(Math.max(0,i-6),i).join(' '),r2=doc.tokens.slice(i+1,Math.min(doc.tokens.length,i+7)).join(' ');
-      html+=`<tr><td class="ctx-id" onclick="showRecordModal('${doc.id}')">${doc.id}</td><td class="ctx-left">${l}</td><td class="ctx-kw">${doc.tokens[i]}</td><td class="ctx-right">${r2}</td></tr>`;});
-  });
-  tbody.innerHTML=html||'<tr><td colspan="4" class="empty">No occurrences found.</td></tr>';
+function runKWIC() {
+  const q = document.getElementById("kwic-search").value.trim(), tbody = document.getElementById("kwic-body");
+  const parts = parseQuery(q);
+  if (!parts.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty">Enter a word or phrase.</td></tr>'; document.getElementById("kwic-summary").innerHTML = ""; document.getElementById("kwic-more").innerHTML = ""; return; }
+  // Search everything of the chosen text types, stamps included.
+  const docs = kwicFilter ? masterCorpus.filter(kwicFilter.fn) : masterCorpus;
+  const width = Number(document.getElementById("kwic-width").value) || 8;
+  kwicHits = findHits(docs, parts).map(h => ({
+    ...h,
+    left: h.doc.tokens.slice(Math.max(0, h.i - width), h.i).join(" "),
+    kw: h.doc.tokens.slice(h.i, h.i + h.n).join(" "),
+    right: h.doc.tokens.slice(h.i + h.n, h.i + h.n + width).join(" ")
+  }));
+  const sort = document.getElementById("kwic-sort").value;
+  const lastWord = s => s.split(" ").pop() || "";
+  const sorters = {
+    record: (a, b) => 0,
+    year: (a, b) => (a.doc.year === "Unknown" ? "9999" : a.doc.year).localeCompare(b.doc.year === "Unknown" ? "9999" : b.doc.year),
+    left: (a, b) => (!a.left - !b.left) || lastWord(a.left).localeCompare(lastWord(b.left)) || a.left.localeCompare(b.left),
+    right: (a, b) => (!a.right - !b.right) || a.right.localeCompare(b.right),
+    match: (a, b) => a.kw.localeCompare(b.kw)
+  };
+  kwicHits.sort(sorters[sort] || sorters.record);
+  const records = new Set(kwicHits.map(h => h.doc.id)).size;
+  const forms = Object.create(null);
+  kwicHits.forEach(h => { forms[h.kw] = (forms[h.kw] || 0) + 1; });
+  const formList = Object.entries(forms).sort((a, b) => b[1] - a[1]);
+  document.getElementById("kwic-summary").innerHTML = kwicHits.length
+    ? `<strong>${fmtN(kwicHits.length)}</strong> matches in <strong>${fmtN(records)}</strong> records.` +
+      (formList.length > 1 ? ` Forms: ${formList.slice(0, 12).map(([f, n]) => `${esc(f)} (${fmtN(n)})`).join(", ")}${formList.length > 12 ? "…" : ""}` : "")
+    : "";
+  kwicShown = 0;
+  tbody.innerHTML = "";
+  if (!kwicHits.length) { tbody.innerHTML = '<tr><td colspan="5" class="empty">No occurrences found.</td></tr>'; document.getElementById("kwic-more").innerHTML = ""; return; }
+  showMoreKWIC();
 }
 
 // ─── Collocates ───────────────────────────────────────────────────────────────
-function runCollocates(){
-  const q=document.getElementById('colloc-search').value.trim().toLowerCase();if(!q)return;
-  const cc={};
-  masterCorpus.forEach(doc=>{const idx=[];doc.tokens.forEach((t,i)=>{if(matchQuery(t,q))idx.push(i);});idx.forEach(i=>{for(let j=Math.max(0,i-5);j<=Math.min(doc.tokens.length-1,i+5);j++){if(j===i)continue;const w=doc.tokens[j];if(!STOPWORDS.has(w)&&!matchQuery(w,q)){const s=basicStem(w);cc[s]=(cc[s]||0)+1;}}});});
-  const top=Object.entries(cc).sort((a,b)=>b[1]-a[1]).slice(0,20);
-  if(charts.collocates)charts.collocates.destroy();
-  charts.collocates=new Chart(document.getElementById('chart-collocates'),{type:'bar',data:{labels:top.map(d=>d[0]),datasets:[{label:`Near "${q}"`,data:top.map(d=>d[1]),backgroundColor:'#854F0B'}]},options:{indexAxis:'y',maintainAspectRatio:false}});
+function runCollocates() {
+  const q = document.getElementById("colloc-search").value.trim();
+  const parts = parseQuery(q).filter(p => p !== "*");
+  const summary = document.getElementById("colloc-summary"), table = document.getElementById("colloc-table");
+  if (charts.collocates) { charts.collocates.destroy(); charts.collocates = null; }
+  collocRows = [];
+  if (!parts.length) { summary.innerHTML = ""; table.innerHTML = ""; return; }
+  const node = parts[0];
+  const win = Number(document.getElementById("colloc-window").value) || 4;
+  const measure = document.getElementById("colloc-measure").value;
+  const minCo = Number(document.getElementById("colloc-min").value) || 3;
+  const docs = countingDocs();
+  const hits = findHits(docs, [node], "ctoks");
+  const nodeFreq = hits.length;
+  if (!nodeFreq) { summary.innerHTML = `<div class="empty-inline">“${esc(node)}” doesn’t appear in the texts being analysed.</div>`; table.innerHTML = ""; return; }
+  const co = Object.create(null), coRec = Object.create(null);
+  hits.forEach(h => {
+    const t = h.doc.ctoks;
+    for (let j = Math.max(0, h.i - win); j <= Math.min(t.length - 1, h.i + win); j++) {
+      if (j === h.i) continue;
+      const w = t[j];
+      if (!countable(w) || matchQuery(w, node)) continue;
+      co[w] = (co[w] || 0) + 1;
+      (coRec[w] = coRec[w] || new Set()).add(h.doc.id);
+    }
+  });
+  const N = countedTokens || 1, span = 2 * win;
+  // "At least n times" counts distinct records, so a caption repeated on several prints of one record can't win.
+  collocRows = Object.entries(co).filter(([w]) => coRec[w].size >= minCo).map(([w, fxy]) => {
+    const fy = tokenTotals[w] || fxy;
+    return {
+      word: w, together: fxy, records: coRec[w].size, freq: fy,
+      logdice: 14 + Math.log2((2 * fxy) / (nodeFreq + fy)),
+      mi: Math.log2((fxy * N) / (nodeFreq * fy * span)),
+      count: fxy
+    };
+  }).sort((a, b) => b[measure] - a[measure]);
+  const label = { logdice: "log-Dice", mi: "mutual information", count: "times together" }[measure];
+  if (!collocRows.length) {
+    summary.innerHTML = `<div class="empty-inline">“${esc(node)}” appears ${fmtN(nodeFreq)} time${nodeFreq === 1 ? "" : "s"}, too rarely for any word to appear near it in ${minCo} or more records. Lower the minimum, or <button class="link-btn" onclick="openInKWIC(${jsArg(node)})">see it in context</button>.</div>`;
+    table.innerHTML = "";
+    return;
+  }
+  summary.innerHTML = `“${esc(node)}” appears <strong>${fmtN(nodeFreq)}</strong> times. Words within ${win} of it, near it in at least ${minCo} different records, ranked by <strong>${label}</strong>.` +
+    (measure === "mi" ? " Mutual information favours rarer, more exclusive partners." : measure === "logdice" ? " log-Dice favours strong, typical partners and isn’t skewed by rare words." : "");
+  const top = collocRows.slice(0, 25);
+  charts.collocates = new Chart(document.getElementById("chart-collocates"), {
+    type: "bar",
+    data: { labels: top.map(d => d.word), datasets: [{ label, data: top.map(d => +d[measure].toFixed(2)), backgroundColor: "#854F0B" }] },
+    options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, onClick: (e, els) => { if (els.length) openInKWIC(`${node}`, null); } }
+  });
+  table.innerHTML = `<table class="data-table"><thead><tr><th>Word</th><th style="text-align:right">Together</th><th style="text-align:right">Records</th><th style="text-align:right">Total</th><th style="text-align:right">log-Dice</th><th style="text-align:right">MI</th></tr></thead><tbody>` +
+    collocRows.slice(0, 100).map(r => `<tr><td><button class="link-btn" onclick="openInKWIC(${jsArg(r.word)})" title="See “${esc(r.word)}” in context">${esc(r.word)}</button></td><td style="text-align:right">${fmtN(r.together)}</td><td style="text-align:right">${fmtN(r.records)}</td><td style="text-align:right">${fmtN(r.freq)}</td><td style="text-align:right">${r.logdice.toFixed(2)}</td><td style="text-align:right">${r.mi.toFixed(2)}</td></tr>`).join("") + "</tbody></table>";
 }
 
 // ─── Trends ───────────────────────────────────────────────────────────────────
-function runTrends(){
-  const queries=document.getElementById('trend-search').value.split(',').map(q=>q.trim().toLowerCase()).filter(q=>q.length).slice(0,10);if(!queries.length)return;
-  const allY=new Set();masterCorpus.forEach(d=>{if(d.year!=='Unknown')allY.add(d.year);});const sY=Array.from(allY).sort();
-  const dsets=queries.map((q,i)=>{const yc={};sY.forEach(y=>yc[y]=0);masterCorpus.forEach(d=>{if(d.year!=='Unknown')yc[d.year]+=d.tokens.filter(t=>matchQuery(t,q)).length;});return{label:q,data:sY.map(y=>yc[y]),borderColor:colorPalette[i%colorPalette.length],fill:false,tension:.3};});
-  if(charts.timeline)charts.timeline.destroy();
-  charts.timeline=new Chart(document.getElementById('chart-timeline'),{type:'line',data:{labels:sY,datasets:dsets},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+function runTrends() {
+  const queries = document.getElementById("trend-search").value.split(",").map(q => q.trim()).filter(Boolean).slice(0, 8);
+  const summary = document.getElementById("trend-summary");
+  if (charts.timeline) { charts.timeline.destroy(); charts.timeline = null; }
+  if (!queries.length) { summary.innerHTML = ""; return; }
+  const by = document.getElementById("trend-by").value, measure = document.getElementById("trend-measure").value;
+  const docs = countingDocs().filter(d => d.year !== "Unknown");
+  const bucket = y => by === "decade" ? Math.floor(+y / 10) * 10 + "s" : y;
+  const size = {};
+  docs.forEach(d => { const b = bucket(d.year); size[b] = (size[b] || 0) + d.ctoks.filter(countable).length; });
+  // Every year (or decade) from the first to the last, so gaps show as gaps.
+  const years = docs.map(d => +d.year);
+  const minY = Math.min(...years), maxY = Math.max(...years), labels = [];
+  if (by === "decade") for (let d = Math.floor(minY / 10) * 10; d <= maxY; d += 10) labels.push(d + "s");
+  else for (let y = minY; y <= maxY; y++) labels.push(String(y));
+  const MIN_WORDS = by === "decade" ? 2000 : 1000;
+  const series = queries.map(q => {
+    const parts = parseQuery(q);
+    const counts = {};
+    findHits(docs, parts, "ctoks").forEach(h => { const b = bucket(h.doc.year); counts[b] = (counts[b] || 0) + 1; });
+    const values = labels.map(l => {
+      const c = counts[l] || 0, n = size[l] || 0;
+      if (measure === "raw") return n ? c : null;
+      return n >= MIN_WORDS ? +(c / n * 10000).toFixed(2) : null;
+    });
+    return { q, counts, values, total: Object.values(counts).reduce((a, b) => a + b, 0) };
+  });
+  trendTable = { labels, series, size, measure, by };
+  charts.timeline = new Chart(document.getElementById("chart-timeline"), {
+    type: "line",
+    data: { labels, datasets: series.map((s, i) => ({ label: `${s.q} (${fmtN(s.total)})`, data: s.values, borderColor: colorPalette[i % colorPalette.length], backgroundColor: colorPalette[i % colorPalette.length], fill: false, tension: .25, spanGaps: false, pointRadius: by === "decade" ? 3 : 1.5 })) },
+    options: {
+      maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      scales: { y: { beginAtZero: true, ticks: { precision: measure === "raw" ? 0 : undefined }, title: { display: true, text: measure === "raw" ? "occurrences" : "per 10,000 words" } } },
+      onClick: (e, els) => { if (!els.length) return; const s = series[els[0].datasetIndex], l = labels[els[0].index]; openInKWIC(s.q, yearFilter(l)); }
+    }
+  });
+  // Peaks: periods where a word is far above its own average.
+  const peakLines = series.map(s => {
+    const vals = labels.map((l, i) => ({ l, v: measure === "raw" ? (size[l] >= MIN_WORDS ? (s.counts[l] || 0) / size[l] * 10000 : null) : s.values[i], c: s.counts[l] || 0 })).filter(x => x.v !== null);
+    if (vals.length < 4 || s.total < 10) return `<li><strong>${esc(s.q)}</strong>: ${fmtN(s.total)} occurrence${s.total === 1 ? "" : "s"}${s.total < 10 ? ", too few to find peaks" : ""}.</li>`;
+    const mean = vals.reduce((a, x) => a + x.v, 0) / vals.length;
+    const sd = Math.sqrt(vals.reduce((a, x) => a + (x.v - mean) ** 2, 0) / vals.length) || 1;
+    const peaks = vals.filter(x => x.v > mean + 2 * sd && x.c >= 5).sort((a, b) => b.v - a.v).slice(0, 4);
+    return `<li><strong>${esc(s.q)}</strong>: ${fmtN(s.total)} occurrences. ${peaks.length
+      ? "Peaks in " + peaks.map(p => `<button class="link-btn" onclick="openInKWIC(${jsArg(s.q)}, yearFilter(${jsArg(p.l)}))">${p.l}</button> (${(p.v / mean).toFixed(1)}× its average)`).join(", ")
+      : "No sharp peaks."}</li>`;
+  });
+  const thin = labels.filter(l => size[l] && size[l] < MIN_WORDS).length;
+  summary.innerHTML = `<ul class="peak-list">${peakLines.join("")}</ul><div class="muted-note">${measure === "raw" ? "Raw counts follow how much text survives from each period; " : ""}${by === "decade" ? "Decades" : "Years"} with fewer than ${fmtN(MIN_WORDS)} words of text are left as gaps${thin ? ` (${thin} of them)` : ""}, because a rate based on so little text is unreliable. Click a point or a peak to read those passages.</div>`;
 }
 
 // ─── Photographer dashboard ───────────────────────────────────────────────────
@@ -882,7 +1241,7 @@ function selectPhotographerFromEl(el){document.querySelectorAll('#photographer-l
 function selectPhotographer(name){
   document.getElementById('photographer-empty').style.display='none';document.getElementById('photographer-dashboard').style.display='flex';
   currentPhotographer=name;const rIds=new Set(photographersMap[name]),numDocs=Object.keys(photographersMap).length;
-  currentPhotographerCorpus=[];const pWF={},pSR={},pMC={};
+  currentPhotographerCorpus=[];const pWF=Object.create(null),pSR=Object.create(null),pMC=Object.create(null);
   originalRecords.forEach(r=>{if(rIds.has(r.id)&&r.te)r.te.forEach(te=>{const t=te.type||'unknown';pMC[t]=(pMC[t]||0)+1;});});
   masterCorpus.forEach(doc=>{if(rIds.has(doc.id)){currentPhotographerCorpus.push(doc);doc.tokens.forEach(w=>{if(!STOPWORDS.has(w)){const s=basicStem(w);pWF[s]=(pWF[s]||0)+1;pSR[s]=w;}});}});
   const totPW=Object.values(pWF).reduce((a,b)=>a+b,0)||1;
@@ -917,7 +1276,7 @@ function runPhotographerTrends(){
   const allY=new Set();currentPhotographerCorpus.forEach(d=>{if(d.year!=='Unknown')allY.add(d.year);});const sY=Array.from(allY).sort();
   const dsets=queries.map((q,i)=>{const yc={};sY.forEach(y=>yc[y]=0);currentPhotographerCorpus.forEach(d=>{if(d.year!=='Unknown')yc[d.year]+=d.tokens.filter(t=>matchQuery(t,q)).length;});return{label:q,data:sY.map(y=>yc[y]),borderColor:colorPalette[i%colorPalette.length],fill:false,tension:.3};});
   if(charts.pTimeline)charts.pTimeline.destroy();
-  charts.pTimeline=new Chart(document.getElementById('chart-p-timeline'),{type:'line',data:{labels:sY,datasets:dsets},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}});
+  charts.pTimeline=new Chart(document.getElementById('chart-p-timeline'),{type:'line',data:{labels:sY,datasets:dsets},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
 }
 
 // ─── Entity Explorer ──────────────────────────────────────────────────────────
@@ -1118,40 +1477,40 @@ function toggleRecordExpand(rowEl){
   row.classList.remove('expand-closed');row.classList.add('expand-open');arrow.innerText='▾';_expandedRow=expId;
   renderRecordExpandContent(rid,expId+'-body');
 }
-function renderRecordExpandContent(rid,bodyId){
-  const r=originalRecords.find(x=>x.id===rid),bodyEl=document.getElementById(bodyId);
-  if(!r){bodyEl.innerHTML='<span style="color:var(--text3)">Not found.</span>';return;}
-  const cs=computeCompleteness(r),dc=classifyDate(r);
-  let tagsHtml='';
-  if(r.depicted)r.depicted.forEach(p=>tagsHtml+=`<span class="tag-pill tag-depicted">👤 ${p.name}</span>`);
-  if(r.photographers)r.photographers.forEach(p=>tagsHtml+=`<span class="tag-pill tag-photographer">📸 ${p.name}</span>`);
-  if(r.places_dep)r.places_dep.forEach(p=>tagsHtml+=`<span class="tag-pill tag-place-dep">📍 ${p.name.split(',')[0]}</span>`);
-  if(r.subjects)r.subjects.slice(0,5).forEach(s=>tagsHtml+=`<span class="tag-pill tag-subject">🏷️ ${s.term}</span>`);
-  const imgs=getRecordImages(r);
-  const imgHtml=imgs.length?`<div style="flex:0 0 auto;max-width:200px;">${buildImageStripHtml(imgs,'expand')}</div>`:'';
-  let actHtml=r.activity?`<div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px;">AI-generated description <span class="ai-label">AI</span></div><div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:10px;">${r.activity}</div>`:'';
-  let teHtml=r.te&&r.te.length?r.te.map(te=>buildTeBox(te)).join(''):' <div style="color:var(--text3);font-size:12px;">No text elements.</div>';
-  bodyEl.innerHTML=`
-    <div style="flex:0 0 100%;display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;">${tagsHtml||'<span style="color:var(--text3);font-size:12px">No entities tagged.</span>'}</div>
+function renderRecordExpandContent(rid, bodyId) {
+  const r = recordById.get(rid) || originalRecords.find(x => x.id === rid), bodyEl = document.getElementById(bodyId);
+  if (!r) { bodyEl.innerHTML = '<span style="color:var(--text3)">Not found.</span>'; return; }
+  const cs = computeCompleteness(r), dc = classifyDate(r);
+  let tagsHtml = "";
+  (r.depicted || []).forEach(p => tagsHtml += `<span class="tag-pill tag-depicted">👤 ${esc(p.name)}</span>`);
+  (r.photographers || []).forEach(p => tagsHtml += `<span class="tag-pill tag-photographer">📸 ${esc(p.name)}</span>`);
+  (r.places_dep || []).forEach(p => tagsHtml += `<span class="tag-pill tag-place-dep">📍 ${esc(String(p.name || "").split(",")[0])}</span>`);
+  (r.subjects || []).slice(0, 5).forEach(s => tagsHtml += `<span class="tag-pill tag-subject">🏷️ ${esc(s.term)}</span>`);
+  const imgs = getRecordImages(r);
+  const imgHtml = imgs.length ? `<div style="flex:0 0 auto;max-width:220px;">${buildImageStripHtml(imgs, "expand")}</div>` : "";
+  const actHtml = r.activity ? `<div style="font-size:11px;font-weight:700;color:var(--text3);margin-bottom:4px;">AI-generated description <span class="ai-label">AI</span></div><div style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:10px;">${esc(r.activity)}</div>` : "";
+  const teHtml = r.te && r.te.length ? r.te.map(te => buildTeBox(te)).join("") : ' <div style="color:var(--text3);font-size:12px;">No text elements.</div>';
+  bodyEl.innerHTML = `
+    <div style="flex:0 0 100%;display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;">${tagsHtml || '<span style="color:var(--text3);font-size:12px">No entities tagged.</span>'}</div>
     <div style="display:flex;gap:14px;flex-wrap:wrap;flex:0 0 100%;">${imgHtml}<div style="flex:1;min-width:200px;">${actHtml}<div style="overflow-y:auto;max-height:200px;">${teHtml}</div></div></div>
     <div style="flex:0 0 100%;margin-top:8px;padding-top:10px;border-top:1px solid var(--surface2);display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <button class="btn-close" data-id="${r.id}" onclick="event.stopPropagation();showRecordModal(this.dataset.id)">🔍 Open full detail</button>
-      <span style="font-size:11px;color:var(--text3);">ID: ${r.id}</span>
-      <span class="date-chip ${dc==='certain'?'date-certain':dc==='uncertain'?'date-uncertain':'date-unknown'}">${r.date||'No date'}</span>
+      <button class="btn-close" data-id="${esc(r.id)}" onclick="event.stopPropagation();showRecordModal(this.dataset.id)">🔍 Open full detail</button>
+      <span style="font-size:11px;color:var(--text3);">ID: ${esc(r.id)}</span>
+      <span class="date-chip ${dc === "certain" ? "date-certain" : dc === "uncertain" ? "date-uncertain" : "date-unknown"}">${esc(r.date || "No date")}</span>
       <span class="score-badge ${scoreClass(cs)}" style="margin-left:auto;">${cs}% complete</span>
     </div>`;
 }
 
 // ─── TE box builder ───────────────────────────────────────────────────────────
-function buildTeBox(te){
-  const legClass=te.leg==='partially_legible'?'partial':te.leg==='illegible'?'illegible':'';
-  const boxClass=`te-box${legClass?' leg-'+legClass:''}`;
-  return`<div class="${boxClass}">
+function buildTeBox(te) {
+  const legClass = te.leg === "partially_legible" ? "partial" : te.leg === "illegible" ? "illegible" : "";
+  const boxClass = `te-box${legClass ? " leg-" + legClass : ""}`;
+  return `<div class="${boxClass}">
     <div class="te-box-head">
-      <span class="te-type">${(te.type||'text').replace(/_/g,' ')}</span>
-      <span class="te-leg${legClass?' '+legClass:''}">${te.leg||'clear'}</span>
+      <span class="te-type">${esc((te.type || "text").replace(/_/g, " "))}</span>
+      <span class="te-leg${legClass ? " " + legClass : ""}">${esc(te.leg || "clear")}</span>
     </div>
-    <div class="te-text">${te.text||'[no text]'}</div>
+    <div class="te-text">${te.text ? esc(te.text) : "[no text]"}</div>
   </div>`;
 }
 
@@ -1163,7 +1522,7 @@ function runGlobalSearch(q){
   const recM=recordsData.filter(r=>r.id.toLowerCase().includes(q)||r.title.toLowerCase().includes(q)||r.photographers.toLowerCase().includes(q)||r.fullText.includes(q)).slice(0,5);
   if(recM.length){let h=`<div class="gs-section-head">Records</div>`;recM.forEach(r=>{const l=(r.title||r.photographers||r.id).slice(0,55);h+=`<div class="gs-item" onclick="showRecordModal('${r.id}');closeGlobalSearch()"><span class="gs-item-label">${l}</span><span class="gs-item-meta">${r.id}</span></div>`;});matched.push(h);}
   const wM=sortedWordsArray.filter(w=>w.word.startsWith(q)).slice(0,4);
-  if(wM.length){let h=`<div class="gs-section-head">Words</div>`;wM.forEach(w=>{h+=`<div class="gs-item" onclick="switchTab('kwic',document.querySelector('[data-tab=kwic]'));document.getElementById('kwic-search').value='${w.word}';runKWIC();closeGlobalSearch()"><span class="gs-item-label">${w.word}</span><span class="gs-item-meta">×${w.count}</span></div>`;});matched.push(h);}
+  if(wM.length){let h=`<div class="gs-section-head">Words</div>`;wM.forEach(w=>{h+=`<div class="gs-item" onclick="openInKWIC(${jsArg(w.word)});closeGlobalSearch()"><span class="gs-item-label">${w.word}</span><span class="gs-item-meta">×${w.count}</span></div>`;});matched.push(h);}
   const pM=Object.keys(photographersMap).filter(p=>p.toLowerCase().includes(q)).slice(0,3);
   if(pM.length){let h=`<div class="gs-section-head">Photographers</div>`;pM.forEach(p=>{h+=`<div class="gs-item" onclick="switchTab('photographers',document.querySelector('[data-tab=photographers]'));selectPhotographer('${p.replace(/'/g,"\\'")}');closeGlobalSearch()"><span class="gs-item-label">${p}</span><span class="gs-item-meta">${photographersMap[p].length} records</span></div>`;});matched.push(h);}
   const entityMatches=[];
@@ -1213,30 +1572,12 @@ function imgLabel(url,i){
 // - Multiple images: an eager-loaded main viewer + a lazy-loaded scrollable thumbnail strip.
 //   Only the first (main) image requests fire on open; thumbnails load only when they
 //   scroll into the viewport, keeping server requests to a minimum.
-function buildImageStripHtml(imgs,ctx){
-  const maxH=ctx==='modal'?'260px':'150px';
-  if(!imgs.length){
-    return`<div style="border:1px solid var(--border);border-radius:var(--radius);padding:20px;font-size:12px;color:var(--text3);text-align:center;">No image</div>`;
-  }
-  if(imgs.length===1){
-    return`<img src="${imgs[0]}" class="img-preview" alt="Photograph" loading="lazy" style="max-height:${maxH};" onerror="this.outerHTML='<div style=\\'padding:10px;font-size:11px;color:var(--text3);border:1px solid var(--border);border-radius:var(--radius);text-align:center;\\'>Image unavailable</div>'">`;
-  }
-  // Multiple images
-  const thumbs=imgs.map((url,i)=>{
-    const label=imgLabel(url,i);
-    const activeBorder=i===0?'var(--purple)':'var(--border)';
-    // Thumbnails use loading="lazy": the browser won't request them until they
-    // are near the viewport, so opening the modal doesn't flood the image server.
-    return`<div style="flex-shrink:0;cursor:pointer;text-align:center;" onclick="setModalMainImg('${url}',this)">
-      <img src="${url}" loading="lazy" alt="${label}" style="height:50px;width:66px;object-fit:cover;border-radius:4px;border:2px solid ${activeBorder};" onerror="this.parentElement.style.display='none'">
-      <div style="font-size:9px;color:var(--text3);margin-top:2px;">${label}</div>
-    </div>`;
-  }).join('');
-  // Main image uses loading="eager" so the first view is immediate.
-  return`<div>
-    <img id="modal-main-img" src="${imgs[0]}" class="img-preview" loading="eager" alt="${imgLabel(imgs[0],0)}" style="max-height:${maxH};" onerror="this.style.display='none'">
-    <div class="img-thumb-strip">${thumbs}</div>
-  </div>`;
+function buildImageStripHtml(imgs, ctx) {
+  if (!imgs.length) return `<div class="img-none">No image</div>`;
+  const id = "imgs-" + Math.random().toString(36).slice(2, 8);
+  window.__imgSets = window.__imgSets || {};
+  window.__imgSets[id] = imgs;
+  return `<div id="${id}" class="img-ondemand"><button class="ta-btn secondary" onclick="event.stopPropagation();loadImages('${id}','${ctx}')">Show image${imgs.length > 1 ? "s" : ""} (${imgs.length})</button><div class="muted-note">Loaded from the museum only when asked.</div></div>`;
 }
 
 function setModalMainImg(url,el){
@@ -1247,53 +1588,42 @@ function setModalMainImg(url,el){
 }
 
 // ─── Modal ────────────────────────────────────────────────────────────────────
-function showRecordModal(id){
-  const r=originalRecords.find(r=>r.id===id);if(!r)return;
-  const cs=computeCompleteness(r),dc=classifyDate(r),sc=scoreClass(cs);
-  document.getElementById('modal-title').innerText=r.title||`Record: ${id}`;
-  document.getElementById('modal-subtitle').innerText=`ID: ${r.id}  ·  ${r.date||'No date'}  ·  Completeness: ${cs}%${r.meta&&r.meta.parse_error?' · ⚠ AI processing flag':''}`;
-  const link=document.getElementById('modal-collection-link');
-  if(r.url){link.href=r.url;link.style.display='';}else{link.style.display='none';}
-
-  const imgs=getRecordImages(r);
-  let tagsHtml='';
-  if(r.photographers)r.photographers.forEach(p=>tagsHtml+=`<span class="tag-pill tag-photographer" title="Photographer (conf: ${p.conf||'?'})">📸 ${p.name}</span>`);
-  if(r.depicted)r.depicted.forEach(p=>tagsHtml+=`<span class="tag-pill tag-depicted" title="Depicted in photograph">👤 ${p.name}</span>`);
-  if(r.mentioned)r.mentioned.slice(0,4).forEach(p=>tagsHtml+=`<span class="tag-pill tag-mentioned" title="Mentioned in caption">💬 ${p.name}</span>`);
-  if(r.places_dep)r.places_dep.forEach(p=>tagsHtml+=`<span class="tag-pill tag-place-dep" title="Place depicted">📍 ${p.name.split(',')[0]}</span>`);
-  if(r.places_men)r.places_men.slice(0,3).forEach(p=>tagsHtml+=`<span class="tag-pill tag-place-men" title="Place mentioned">🗺️ ${p.name.split(',')[0]}</span>`);
-  if(r.subjects)r.subjects.slice(0,5).forEach(s=>tagsHtml+=`<span class="tag-pill tag-subject">🏷️ ${s.term}</span>`);
-
-  const di=r.date_info||{};
-  const confPct=di.confidence_score!=null?Math.round(di.confidence_score*100):null;
-  const confDotClass=confPct!=null?(confPct>=90?'conf-high':confPct>=70?'conf-mid':'conf-low'):'';
-  let dateInfoHtml=`<div style="font-size:11px;color:var(--text3);">
-    <span class="date-chip ${dc==='certain'?'date-certain':dc==='uncertain'?'date-uncertain':'date-unknown'}">${r.date||'No date'}</span>
-    ${di.relationship_label?`<span style="display:inline-block;margin-left:6px;font-size:10px;">${di.relationship_label.replace(/_/g,' ')}</span>`:''}
-    ${confPct!=null?`<span class="conf-dot ${confDotClass}" title="Confidence: ${confPct}%" style="margin-left:6px;"></span>`:''}
-    ${di.rationale?`<div style="font-size:10px;color:var(--text3);margin-top:4px;font-style:italic;">${di.rationale}</div>`:''}
+function showRecordModal(id) {
+  const r = recordById.get(id) || originalRecords.find(x => x.id === id); if (!r) return;
+  const cs = computeCompleteness(r), dc = classifyDate(r), sc = scoreClass(cs);
+  document.getElementById("modal-title").innerText = r.title || `Record: ${id}`;
+  document.getElementById("modal-subtitle").innerText = `ID: ${r.id}  ·  ${r.date || "No date"}  ·  Completeness: ${cs}%${r.meta && r.meta.parse_error ? " · ⚠ AI processing flag" : ""}`;
+  const link = document.getElementById("modal-collection-link");
+  if (r.url) { link.href = r.url; link.style.display = ""; } else { link.style.display = "none"; }
+  const imgs = getRecordImages(r);
+  let tagsHtml = "";
+  (r.photographers || []).forEach(p => tagsHtml += `<span class="tag-pill tag-photographer" title="Photographer (conf: ${esc(p.conf || "?")})">📸 ${esc(p.name)}</span>`);
+  (r.depicted || []).forEach(p => tagsHtml += `<span class="tag-pill tag-depicted" title="Depicted in photograph">👤 ${esc(p.name)}</span>`);
+  (r.mentioned || []).slice(0, 4).forEach(p => tagsHtml += `<span class="tag-pill tag-mentioned" title="Mentioned in caption">💬 ${esc(p.name)}</span>`);
+  (r.places_dep || []).forEach(p => tagsHtml += `<span class="tag-pill tag-place-dep" title="Place depicted">📍 ${esc(String(p.name || "").split(",")[0])}</span>`);
+  (r.places_men || []).slice(0, 3).forEach(p => tagsHtml += `<span class="tag-pill tag-place-men" title="Place mentioned">🗺️ ${esc(String(p.name || "").split(",")[0])}</span>`);
+  (r.subjects || []).slice(0, 5).forEach(s => tagsHtml += `<span class="tag-pill tag-subject">🏷️ ${esc(s.term)}</span>`);
+  const di = r.date_info || {};
+  const confPct = di.confidence_score != null ? Math.round(di.confidence_score * 100) : null;
+  const confDotClass = confPct != null ? (confPct >= 90 ? "conf-high" : confPct >= 70 ? "conf-mid" : "conf-low") : "";
+  const dateInfoHtml = `<div style="font-size:11px;color:var(--text3);">
+    <span class="date-chip ${dc === "certain" ? "date-certain" : dc === "uncertain" ? "date-uncertain" : "date-unknown"}">${esc(r.date || "No date")}</span>
+    ${di.relationship_label ? `<span style="display:inline-block;margin-left:6px;font-size:10px;">${esc(di.relationship_label.replace(/_/g, " "))}</span>` : ""}
+    ${confPct != null ? `<span class="conf-dot ${confDotClass}" title="Confidence: ${confPct}%" style="margin-left:6px;"></span>` : ""}
+    ${di.rationale ? `<div style="font-size:10px;color:var(--text3);margin-top:4px;font-style:italic;">${esc(di.rationale)}</div>` : ""}
   </div>`;
-
-  let rightsHtml='';
-  if(r.rights&&r.rights.length){rightsHtml='<div style="margin-top:8px;">'+r.rights.map(rg=>`<span class="rights-badge ${rg.type==='copyright_claim'?'rights-copyright':rg.type==='ownership_stamp'?'rights-ownership':'rights-return'}" title="${rg.rat||''}">${rg.holder}</span>`).join('')+'</div>';}
-
-  let editHtml='';
-  const ed=r.editorial||{};
-  if(ed.story_or_series_title){editHtml+=`<div style="font-size:11px;margin-bottom:4px;"><span style="color:var(--text3);">Story:</span> <strong>${ed.story_or_series_title}</strong></div>`;}
-  if(ed.caption_reference_codes){
-    const codes=ed.caption_reference_codes.split(/[,;\/\s]+/).filter(c=>c.length>1);
-    if(codes.length){editHtml+=`<div style="font-size:11px;color:var(--text3);">Ref codes: `;codes.forEach(code=>{const decoded=decodeCapRef(code);editHtml+=`<span class="caption-code"${decoded?` data-decode="${decoded}"`:''}>${code}</span> `;});editHtml+='</div>';}
+  const rightsHtml = r.rights && r.rights.length ? '<div style="margin-top:8px;">' + r.rights.map(rg => `<span class="rights-badge ${rg.type === "copyright_claim" ? "rights-copyright" : rg.type === "ownership_stamp" ? "rights-ownership" : "rights-return"}" title="${esc(rg.rat || "")}">${esc(rg.holder)}</span>`).join("") + "</div>" : "";
+  let editHtml = "";
+  const ed = r.editorial || {};
+  if (ed.story_or_series_title) editHtml += `<div style="font-size:11px;margin-bottom:4px;"><span style="color:var(--text3);">Story:</span> <strong>${esc(ed.story_or_series_title)}</strong></div>`;
+  if (ed.caption_reference_codes) {
+    const codes = String(ed.caption_reference_codes).split(/[,;\/\s]+/).filter(c => c.length > 1);
+    if (codes.length) { editHtml += `<div style="font-size:11px;color:var(--text3);">Ref codes: `; codes.forEach(code => { const decoded = decodeCapRef(code); editHtml += `<span class="caption-code"${decoded ? ` data-decode="${esc(decoded)}"` : ""}>${esc(code)}</span> `; }); editHtml += "</div>"; }
   }
-
-  let teHtml=r.te&&r.te.length?r.te.map(te=>buildTeBox(te)).join(''):`<div style="color:var(--text3);font-size:12px">No text elements found.</div>`;
-
-  // Image count indicator shown in modal column header when multiple images exist
-  const imgCountNote=imgs.length>1?`<div style="font-size:10px;color:var(--text3);margin-bottom:4px;">${imgs.length} images — click thumbnails to switch</div>`:'';
-
-  document.getElementById('modal-body').innerHTML=`
+  const teHtml = r.te && r.te.length ? r.te.map(te => buildTeBox(te)).join("") : `<div style="color:var(--text3);font-size:12px">No text elements found.</div>`;
+  document.getElementById("modal-body").innerHTML = `
     <div class="modal-col-img">
-      ${imgCountNote}
-      ${buildImageStripHtml(imgs,'modal')}
+      ${buildImageStripHtml(imgs, "modal")}
       <div style="margin-top:6px;">${tagsHtml}</div>
       <div style="padding:10px;background:var(--surface2);border-radius:var(--radius);font-size:11px;">
         <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="color:var(--text3)">Completeness</span><span class="score-badge ${sc}">${cs}%</span></div>
@@ -1301,14 +1631,13 @@ function showRecordModal(id){
         ${dateInfoHtml}
         ${rightsHtml}
       </div>
-      ${editHtml?`<div style="font-size:11px;padding:8px;background:var(--surface2);border-radius:var(--radius);">${editHtml}</div>`:''}
+      ${editHtml ? `<div style="font-size:11px;padding:8px;background:var(--surface2);border-radius:var(--radius);">${editHtml}</div>` : ""}
     </div>
     <div class="modal-col-data">
-      ${r.activity?`<div><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><strong style="font-size:13px;">Activity / description</strong><span class="ai-label">AI</span></div><div style="font-size:13px;color:var(--text2);line-height:1.5">${r.activity}</div></div>`:''}
+      ${r.activity ? `<div><div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;"><strong style="font-size:13px;">Activity / description</strong><span class="ai-label">AI</span></div><div style="font-size:13px;color:var(--text2);line-height:1.5">${esc(r.activity)}</div></div>` : ""}
       <div><strong style="font-size:13px;display:block;margin-bottom:8px;">Text on reverse</strong><div style="overflow-y:auto;max-height:420px;padding-right:6px;">${teHtml}</div></div>
     </div>`;
-
-  document.getElementById('record-modal').style.display='flex';document.body.style.overflow='hidden';
+  document.getElementById("record-modal").style.display = "flex"; document.body.style.overflow = "hidden";
 }
 function closeRecordModal(){document.getElementById('record-modal').style.display='none';document.body.style.overflow='';}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeRecordModal();});
@@ -1318,6 +1647,439 @@ document.addEventListener('DOMContentLoaded',()=>{
   const rs=document.getElementById('rec-search');
   if(rs){rs.addEventListener('input',renderRecordsTab);rs.addEventListener('keyup',e=>{if(e.key==='Enter')renderRecordsTab();});}
 });
+
+// ===== Added functions =====
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function jsArg(v) { return esc(JSON.stringify(v)); }
+
+function fmtN(n) { return Number(n).toLocaleString("en-GB"); }
+
+function normText(t) {
+  return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/\[[^\]]{0,40}\]/g, " ").replace(/[’‘]/g, "'");
+}
+
+const DEFAULT_STOPWORDS = [...STOPWORDS];
+
+const STOP_STORE = "dhTextStopwordsV1";
+
+const SUGGESTED_STOP = ["copyright", "photograph", "photo", "daily", "herald", "number", "quoted", "ordering", "please", "returned", "property", "library", "art", "dh", "ops", "ltd"];
+
+function analysisSettings() {
+  return {
+    type: document.getElementById("global-modality-filter").value,
+    leg: document.getElementById("leg-filter").value,
+    dropFormula: document.getElementById("drop-formula").checked,
+    dropNumbers: document.getElementById("drop-numbers").checked,
+    formulaMin: Number(document.getElementById("formula-min").value) || 10
+  };
+}
+
+let SETTINGS = null;
+
+function countable(w) {
+  return !STOPWORDS.has(w) && w !== "*" && !(SETTINGS && SETTINGS.dropNumbers && /\d/.test(w));
+}
+
+function countingDocs() {
+  return SETTINGS && SETTINGS.dropFormula ? masterCorpus.filter(d => !d.formula) : masterCorpus;
+}
+
+function loadSavedStopwords() {
+  try {
+    const t = localStorage.getItem(STOP_STORE);
+    if (t) { const list = JSON.parse(t); STOPWORDS.clear(); list.forEach(w => STOPWORDS.add(w)); }
+  } catch (_) {}
+}
+
+function toggleStopEditor() {
+  const ed = document.getElementById("stop-editor");
+  ed.hidden = !ed.hidden;
+  if (!ed.hidden) document.getElementById("stop-text").value = [...STOPWORDS].sort().join(", ");
+}
+
+function applyStopwords() {
+  const list = [...new Set(document.getElementById("stop-text").value.split(/[,\n]/).map(w => normText(w).trim()).filter(Boolean))];
+  STOPWORDS.clear(); list.forEach(w => STOPWORDS.add(w));
+  try { localStorage.setItem(STOP_STORE, JSON.stringify(list)); } catch (_) {}
+  document.getElementById("stop-note").textContent = `${fmtN(list.length)} words left out. Saved in this browser.`;
+  initAnalysis();
+}
+
+function addSuggestedStopwords() {
+  const box = document.getElementById("stop-text");
+  const have = new Set(box.value.split(/[,\n]/).map(w => w.trim()).filter(Boolean));
+  SUGGESTED_STOP.forEach(w => have.add(w));
+  box.value = [...have].sort().join(", ");
+}
+
+function resetStopwords() {
+  STOPWORDS.clear(); DEFAULT_STOPWORDS.forEach(w => STOPWORDS.add(w));
+  try { localStorage.removeItem(STOP_STORE); } catch (_) {}
+  document.getElementById("stop-text").value = [...STOPWORDS].sort().join(", ");
+  document.getElementById("stop-note").textContent = "Back to the built-in list.";
+  initAnalysis();
+}
+
+let recordById = new Map(), formulaTemplates = [], tokenTotals = {}, countedTokens = 0, kwicFilter = null, phraseCache = {};
+
+function formulaKey(text) {
+  return tokenize(text).map(w => /\d/.test(w) ? "#" : w).join(" ").replace(/(# ?)+#/g, "#").trim();
+}
+
+let formulaKeyCount = new Map(), boilerTrigrams = new Set();
+
+function buildTypeOptions(typesSeen) {
+  const sel = document.getElementById("global-modality-filter"), cur = sel.value;
+  const labels = { ACTIVITY: "AI activity descriptions" };
+  const types = Object.entries(typesSeen).filter(([t]) => t && t !== "unknown").sort((a, b) => b[1] - a[1]);
+  sel.innerHTML = `<option value="ALL">All text types</option><option value="ACTIVITY">${labels.ACTIVITY}</option>` +
+    types.map(([t, n]) => `<option value="${esc(t)}">${esc(t.replace(/_/g, " "))} (${fmtN(n)})</option>`).join("");
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : "ALL";
+}
+
+let kwicHits = [], kwicShown = 0;
+
+const KWIC_PAGE = 200;
+
+function parseQuery(q) {
+  return normText(q).replace(/["“”]/g, " ").match(/[a-z0-9*']+/g) || [];
+}
+
+function findHits(docs, parts, field) {
+  const hits = [];
+  for (const doc of docs) {
+    const t = doc[field || "tokens"];
+    for (let i = 0; i + parts.length <= t.length; i++) {
+      let ok = true;
+      for (let k = 0; k < parts.length; k++) if (!matchQuery(t[i + k], parts[k])) { ok = false; break; }
+      if (ok) hits.push({ doc, i, n: parts.length });
+    }
+  }
+  return hits;
+}
+
+function setKwicFilter(filter) {
+  kwicFilter = filter;
+  const chip = document.getElementById("kwic-filter");
+  chip.innerHTML = filter ? `Only ${esc(filter.label)} <button class="link-btn" onclick="setKwicFilter(null);runKWIC()">✕ remove</button>` : "";
+}
+
+function openInKWIC(query, filter) {
+  switchTab("kwic", document.querySelector('[data-tab="kwic"]'));
+  document.getElementById("kwic-search").value = query;
+  setKwicFilter(filter || null);
+  runKWIC();
+}
+
+function showMoreKWIC() {
+  const tbody = document.getElementById("kwic-body");
+  const slice = kwicHits.slice(kwicShown, kwicShown + KWIC_PAGE);
+  tbody.insertAdjacentHTML("beforeend", slice.map(h => {
+    const r = recordById.get(h.doc.id) || {};
+    return `<tr><td><span class="ctx-id" data-id="${esc(h.doc.id)}" onclick="showRecordModal(this.dataset.id)">${esc(h.doc.id)}</span>${r.url ? ` <a class="cat-link" href="${esc(r.url)}" target="_blank" rel="noopener" title="Catalogue entry">↗</a>` : ""}<div class="kwic-src">${esc(h.doc.source.replace(/_/g, " "))}</div></td><td>${h.doc.year === "Unknown" ? "—" : h.doc.year}</td><td class="ctx-left">${esc(h.left)}</td><td class="ctx-kw">${esc(h.kw)}</td><td class="ctx-right">${esc(h.right)}</td></tr>`;
+  }).join(""));
+  kwicShown += slice.length;
+  document.getElementById("kwic-more").innerHTML = kwicShown < kwicHits.length
+    ? `<button class="ta-btn secondary" onclick="showMoreKWIC()">Show ${fmtN(Math.min(KWIC_PAGE, kwicHits.length - kwicShown))} more</button> <span class="muted-note">${fmtN(kwicShown)} of ${fmtN(kwicHits.length)} shown</span>` : "";
+}
+
+function exportKWIC() {
+  if (!kwicHits.length) return;
+  const rows = [["record_id", "year", "text_type", "before", "match", "after", "catalogue_url"]];
+  kwicHits.forEach(h => rows.push([h.doc.id, h.doc.year, h.doc.source, h.left, h.kw, h.right, (recordById.get(h.doc.id) || {}).url || ""]));
+  downloadCSV("search_in_context.csv", rows);
+}
+
+let collocRows = [];
+
+function exportCollocates() {
+  if (!collocRows.length) return;
+  downloadCSV("word_associations.csv", [["word", "together", "records", "total_frequency", "log_dice", "mutual_information"], ...collocRows.map(r => [r.word, r.together, r.records, r.freq, r.logdice.toFixed(3), r.mi.toFixed(3)])]);
+}
+
+let trendTable = null;
+
+function yearFilter(label) {
+  if (/s$/.test(label)) { const d = parseInt(label, 10); return { label: label, fn: doc => doc.year !== "Unknown" && Math.floor(+doc.year / 10) * 10 === d }; }
+  return { label: label, fn: doc => doc.year === label };
+}
+
+function exportTrends() {
+  if (!trendTable) return;
+  const { labels, series, size } = trendTable;
+  const rows = [["period", "words_of_text", ...series.flatMap(s => [s.q + " (count)", s.q + " (per 10,000 words)"])]];
+  labels.forEach(l => rows.push([l, size[l] || 0, ...series.flatMap(s => [s.counts[l] || 0, size[l] ? ((s.counts[l] || 0) / size[l] * 10000).toFixed(3) : ""])]));
+  downloadCSV("language_over_time.csv", rows);
+}
+
+function decadeOf(doc) { return doc.year === "Unknown" ? null : Math.floor(+doc.year / 10) * 10 + "s"; }
+
+function fillKeynessOptions() {
+  ["a", "b"].forEach(side => fillKeynessValues(side));
+}
+
+function fillKeynessValues(side) {
+  const kind = document.getElementById(`ky-${side}-kind`).value, sel = document.getElementById(`ky-${side}-val`);
+  const prev = sel.value;
+  let opts = [];
+  if (kind === "decade") {
+    const c = Object.create(null); countingDocs().forEach(d => { const k = decadeOf(d); if (k) c[k] = (c[k] || 0) + d.ctoks.length; });
+    opts = Object.keys(c).sort().map(k => [k, `${k} (${fmtN(c[k])} words)`]);
+  } else if (kind === "photographer") {
+    opts = Object.entries(photographersMap).sort((a, b) => b[1].length - a[1].length).slice(0, 300).map(([n, ids]) => [n, `${n} (${fmtN(new Set(ids).size)} records)`]);
+  } else if (kind === "type") {
+    const c = {}; countingDocs().forEach(d => { c[d.source] = (c[d.source] || 0) + 1; });
+    opts = Object.entries(c).sort((a, b) => b[1] - a[1]).map(([t, n]) => [t, `${t === "activity" ? "AI activity descriptions" : t.replace(/_/g, " ")} (${fmtN(n)} texts)`]);
+  }
+  sel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  sel.hidden = kind === "rest";
+  if (opts.some(o => o[0] === prev)) sel.value = prev;
+  else if (side === "b" && kind === "decade" && opts.length > 1) sel.value = opts[opts.length - 1][0];
+}
+
+function subsetFilter(side) {
+  const kind = document.getElementById(`ky-${side}-kind`).value, val = document.getElementById(`ky-${side}-val`).value;
+  if (kind === "decade") return { label: val, fn: d => decadeOf(d) === val };
+  if (kind === "photographer") { const ids = new Set(photographersMap[val] || []); return { label: val, fn: d => ids.has(d.id) }; }
+  if (kind === "type") return { label: val === "activity" ? "AI activity descriptions" : val.replace(/_/g, " "), fn: d => d.source === val };
+  return null;
+}
+
+function logLikelihood(a, b, c, d) {
+  const e1 = c * (a + b) / (c + d), e2 = d * (a + b) / (c + d);
+  return 2 * ((a ? a * Math.log(a / e1) : 0) + (b ? b * Math.log(b / e2) : 0));
+}
+
+function logRatio(a, b, c, d) {
+  return Math.log2(((a || 0.5) / c) / ((b || 0.5) / d));
+}
+
+let keynessRows = [], keynessLabels = ["A", "B"];
+
+function runKeyness() {
+  const A = subsetFilter("a");
+  let B = subsetFilter("b");
+  if (!A) return;
+  if (!B) B = { label: `everything except ${A.label}`, fn: d => !A.fn(d) };
+  keynessLabels = [A.label, B.label];
+  const minF = Number(document.getElementById("ky-min").value) || 5;
+  const fa = Object.create(null), fb = Object.create(null), ra = Object.create(null), rb = Object.create(null), raw = Object.create(null);
+  let ca = 0, cb = 0;
+  const docsA = [], docsB = [];
+  countingDocs().forEach(d => {
+    const inA = A.fn(d), inB = B.fn(d);
+    if (!inA && !inB) return;
+    const seen = new Set();
+    d.ctoks.forEach(w => {
+      if (!countable(w)) return;
+      const s = basicStem(w); raw[s] = raw[s] || w;
+      if (inA) { fa[s] = (fa[s] || 0) + 1; ca++; }
+      if (inB) { fb[s] = (fb[s] || 0) + 1; cb++; }
+      seen.add(s);
+    });
+    seen.forEach(s => { if (inA) (ra[s] = ra[s] || new Set()).add(d.id); if (inB) (rb[s] = rb[s] || new Set()).add(d.id); });
+    if (inA) docsA.push(d); if (inB) docsB.push(d);
+  });
+  const sum = document.getElementById("ky-summary");
+  if (!ca || !cb) { sum.innerHTML = `<div class="empty-inline">One side has no text with the current settings.</div>`; document.getElementById("ky-a-table").innerHTML = ""; document.getElementById("ky-b-table").innerHTML = ""; return; }
+  const CRIT = 15.13;   // p < 0.0001
+  keynessRows = [...new Set([...Object.keys(fa), ...Object.keys(fb)])]
+    .filter(s => (fa[s] || 0) + (fb[s] || 0) >= minF)
+    .map(s => {
+      const a = fa[s] || 0, b = fb[s] || 0;
+      return { stem: s, word: raw[s], a, b, recA: ra[s] ? ra[s].size : 0, recB: rb[s] ? rb[s].size : 0, pa: a / ca * 10000, pb: b / cb * 10000, ll: logLikelihood(a, b, ca, cb), lr: logRatio(a, b, ca, cb) };
+    })
+    .filter(r => r.ll >= CRIT);
+  const moreA = keynessRows.filter(r => r.lr > 0).sort((x, y) => y.ll - x.ll);
+  const moreB = keynessRows.filter(r => r.lr < 0).sort((x, y) => y.ll - x.ll);
+  sum.innerHTML = `<strong>A</strong>: ${esc(A.label)}, ${fmtN(ca)} words in ${fmtN(new Set(docsA.map(d => d.id)).size)} records. <strong>B</strong>: ${esc(B.label)}, ${fmtN(cb)} words in ${fmtN(new Set(docsB.map(d => d.id)).size)} records. ` +
+    `${fmtN(moreA.length)} words are significantly more typical of A and ${fmtN(moreB.length)} of B (log-likelihood ≥ 15.13, p &lt; 0.0001), ranked by log-likelihood. Log ratio 1 means twice as frequent, 2 four times. “Records” shows how widely a word is spread; a word in only one or two records says little about the whole subset.`;
+  const tableHtml = (rows, side) => {
+    const filt = side === "a" ? A : B;
+    if (!rows.length) return `<div class="empty-inline">No word is significantly more typical of this side.</div>`;
+    return `<table class="data-table compact"><thead><tr><th>Word</th><th style="text-align:right">${side === "a" ? "A" : "B"} per 10k</th><th style="text-align:right">${side === "a" ? "B" : "A"} per 10k</th><th style="text-align:right">Records</th><th style="text-align:right">Log ratio</th><th style="text-align:right">LL</th></tr></thead><tbody>` +
+      rows.slice(0, 100).map(r => `<tr><td><button class="link-btn" data-word="${esc(r.word)}" data-side="${side}">${esc(r.word)}</button></td><td style="text-align:right">${(side === "a" ? r.pa : r.pb).toFixed(1)}</td><td style="text-align:right">${(side === "a" ? r.pb : r.pa).toFixed(1)}</td><td style="text-align:right">${fmtN(side === "a" ? r.recA : r.recB)}</td><td style="text-align:right">${Math.abs(r.lr) > 9 ? "only here" : Math.abs(r.lr).toFixed(1)}</td><td style="text-align:right">${r.ll.toFixed(0)}</td></tr>`).join("") + "</tbody></table>";
+  };
+  const ta = document.getElementById("ky-a-table"), tb = document.getElementById("ky-b-table");
+  ta.innerHTML = `<div class="ky-head"><span class="subset-tag a">A</span> More typical of ${esc(A.label)}</div>` + tableHtml(moreA, "a");
+  tb.innerHTML = `<div class="ky-head"><span class="subset-tag b">B</span> More typical of ${esc(B.label)}</div>` + tableHtml(moreB, "b");
+  [ta, tb].forEach(el => el.querySelectorAll("button[data-word]").forEach(btn => btn.addEventListener("click", () => {
+    const f = btn.dataset.side === "a" ? A : B;
+    openInKWIC(btn.dataset.word, { label: f.label, fn: f.fn });
+  })));
+}
+
+function exportKeyness() {
+  if (!keynessRows.length) return;
+  downloadCSV("keyness.csv", [["word", "more_typical_of", "freq_A", "freq_B", "per_10k_A", "per_10k_B", "records_A", "records_B", "log_ratio", "log_likelihood", "A", "B"],
+    ...keynessRows.sort((x, y) => y.ll - x.ll).map(r => [r.word, r.lr > 0 ? "A" : "B", r.a, r.b, r.pa.toFixed(3), r.pb.toFixed(3), r.recA, r.recB, r.lr.toFixed(3), r.ll.toFixed(2), keynessLabels[0], keynessLabels[1]])]);
+}
+
+let phraseRows = [];
+
+function runPhrases() {
+  const nSel = document.getElementById("ph-n").value;
+  const ns = nSel === "all" ? [2, 3, 4] : [Number(nSel)];
+  const minRec = Number(document.getElementById("ph-min").value) || 5;
+  const filter = normText(document.getElementById("ph-filter").value).trim();
+  const key = ns.join(",") + "|" + (SETTINGS && SETTINGS.dropFormula) + "|" + (SETTINGS && SETTINGS.dropNumbers);
+  if (!phraseCache[key]) {
+    const counts = new Map();
+    for (const doc of countingDocs()) {
+      // Formula wording removed (see initAnalysis) is a break: no phrase spans it.
+      const t = doc.ctoks === doc.tokens ? doc.tokens : doc.tokens.map((w, i, a) => (i + 3 <= a.length && boilerTrigrams.has(w + " " + a[i + 1] + " " + a[i + 2])) || (i >= 1 && i + 2 <= a.length && boilerTrigrams.has(a[i - 1] + " " + w + " " + a[i + 1])) || (i >= 2 && boilerTrigrams.has(a[i - 2] + " " + a[i - 1] + " " + w)) ? "*" : w);
+      const seenHere = new Set();
+      for (const n of ns) {
+        for (let i = 0; i + n <= t.length; i++) {
+          // A phrase may contain stop words ("to be quoted when") but not start or end with one, or hold a number.
+          if (STOPWORDS.has(t[i]) || STOPWORDS.has(t[i + n - 1])) continue;
+          let bad = false;
+          for (let k = i; k < i + n; k++) if (t[k] === "*" || (SETTINGS.dropNumbers && /\d/.test(t[k]))) { bad = true; break; }
+          if (bad) continue;
+          const p = t.slice(i, i + n).join(" ");
+          let e = counts.get(p);
+          if (!e) { e = { phrase: p, n, count: 0, records: new Set(), years: [], types: {} }; counts.set(p, e); }
+          e.count++;
+          if (!seenHere.has(p)) { seenHere.add(p); e.records.add(doc.id); if (doc.year !== "Unknown") e.years.push(+doc.year); e.types[doc.source] = (e.types[doc.source] || 0) + 1; }
+        }
+      }
+    }
+    phraseCache[key] = [...counts.values()].filter(e => e.records.size >= 3).map(e => {
+      const ys = e.years.sort((a, b) => a - b);
+      const top = Object.entries(e.types).sort((a, b) => b[1] - a[1])[0];
+      return { phrase: e.phrase, n: e.n, count: e.count, records: e.records.size, first: ys[0], last: ys[ys.length - 1], type: top ? top[0] : "" };
+    }).sort((a, b) => b.records - a.records || b.count - a.count);
+  }
+  phraseRows = phraseCache[key].filter(r => r.records >= minRec && (!filter || r.phrase.includes(filter)));
+  // Hide a shorter phrase that only ever occurs inside one longer phrase shown above it ("quoted when" inside "quoted when ordering").
+  const shown = [], longer = [];
+  for (const r of phraseRows) {
+    if (longer.some(L => L.phrase.includes(r.phrase) && L.records >= r.records * 0.95)) continue;
+    shown.push(r); if (r.n >= 3) longer.push(r);
+    if (shown.length >= 300) break;
+  }
+  document.getElementById("ph-summary").innerHTML = `${fmtN(phraseRows.length)} phrases appear in at least ${minRec} records${filter ? ` and contain “${esc(filter)}”` : ""}${SETTINGS.dropFormula ? " (stamp formulae left out; untick “Leave out stamp formulae” to include them)" : ""}. Shorter phrases that only occur inside a longer one are hidden. Click a phrase to read it in context.`;
+  document.getElementById("ph-table").innerHTML = shown.length ? `<table class="data-table compact"><thead><tr><th>Phrase</th><th style="text-align:right">Records</th><th style="text-align:right">Times</th><th>Mostly in</th><th>Years</th></tr></thead><tbody>` +
+    shown.map(r => `<tr><td><button class="link-btn" data-q="${esc(r.phrase)}">${esc(r.phrase)}</button></td><td style="text-align:right">${fmtN(r.records)}</td><td style="text-align:right">${fmtN(r.count)}</td><td>${esc(r.type === "activity" ? "AI descriptions" : r.type.replace(/_/g, " "))}</td><td>${r.first ? (r.first === r.last ? r.first : r.first + "–" + r.last) : "—"}</td></tr>`).join("") + "</tbody></table>"
+    : `<div class="empty-inline">No phrases match.</div>`;
+  document.querySelectorAll("#ph-table button[data-q]").forEach(b => b.addEventListener("click", () => openInKWIC(b.dataset.q)));
+}
+
+function exportPhrases() {
+  if (!phraseRows.length) return;
+  downloadCSV("phrases.csv", [["phrase", "words", "records", "times", "mostly_in", "first_year", "last_year"], ...phraseRows.map(r => [r.phrase, r.n, r.records, r.count, r.type, r.first || "", r.last || ""])]);
+}
+
+function buildFormulaTemplates() {
+  const min = SETTINGS ? SETTINGS.formulaMin : 10;
+  const groups = new Map();
+  masterCorpus.forEach(d => {
+    if (d.source === "activity" || !d.key || (formulaKeyCount.get(d.key) || 0) < min) return;
+    let g = groups.get(d.key);
+    if (!g) { g = { key: d.key, uses: 0, records: new Set(), years: [], types: {}, originals: new Map(), undated: new Set(), examples: [] }; groups.set(d.key, g); }
+    g.uses++;
+    g.records.add(d.id);
+    g.types[d.source] = (g.types[d.source] || 0) + 1;
+    const o = String(d.text).trim().replace(/\s+/g, " ");
+    g.originals.set(o, (g.originals.get(o) || 0) + 1);
+    if (d.year === "Unknown") g.undated.add(d.id); else g.years.push(+d.year);
+    if (g.examples.length < 12) g.examples.push(d.id);
+  });
+  formulaTemplates = [...groups.values()].map(g => {
+    const ys = g.years.sort((a, b) => a - b);
+    const q = p => ys.length ? ys[Math.min(ys.length - 1, Math.floor(p * (ys.length - 1)))] : null;
+    const type = Object.entries(g.types).sort((a, b) => b[1] - a[1])[0][0];
+    const text = [...g.originals.entries()].sort((a, b) => b[1] - a[1])[0][0];
+    // Only text, no letters: "# # #" (a date), "k#" (a filing code).
+    const lettersOnly = g.key.replace(/#/g, "").replace(/\b[a-z]\b/g, "").trim();
+    return { ...g, type, text, variants: g.originals.size, first: ys[0], last: ys[ys.length - 1], p5: q(.05), p95: q(.95), dated: ys.length, kind: lettersOnly ? "words" : "codes" };
+  }).sort((a, b) => b.records.size - a.records.size);
+}
+
+function renderStamps() {
+  if (!masterCorpus.length) return;
+  if (!formulaTemplates) buildFormulaTemplates();
+  const type = document.getElementById("st-type").value, sort = document.getElementById("st-sort").value;
+  const q = normText(document.getElementById("st-filter").value).trim();
+  const showCodes = document.getElementById("st-codes").checked;
+  let rows = formulaTemplates.filter(t => (type === "ALL" || t.type === type) && (showCodes || t.kind === "words") && (!q || t.key.includes(q) || normText(t.text).includes(q)));
+  const sorters = {
+    records: (a, b) => b.records.size - a.records.size,
+    first: (a, b) => (a.p5 || 9999) - (b.p5 || 9999),
+    last: (a, b) => (b.p95 || 0) - (a.p95 || 0),
+    undated: (a, b) => b.undated.size - a.undated.size
+  };
+  rows.sort(sorters[sort] || sorters.records);
+  const types = {}; formulaTemplates.forEach(t => { types[t.type] = (types[t.type] || 0) + 1; });
+  const sel = document.getElementById("st-type");
+  if (sel.options.length <= 1) sel.innerHTML = `<option value="ALL">All text types</option>` + Object.entries(types).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<option value="${esc(t)}">${esc(t.replace(/_/g, " "))} (${n})</option>`).join("");
+  const uses = formulaTemplates.reduce((a, t) => a + t.uses, 0), allTexts = masterCorpus.filter(d => d.source !== "activity").length;
+  document.getElementById("st-summary").innerHTML = `<strong>${fmtN(formulaTemplates.length)}</strong> texts recur word for word (numbers aside) at least ${SETTINGS.formulaMin} times. Together they make up <strong>${fmtN(uses)}</strong> of the ${fmtN(allTexts)} texts on the backs of the prints (${Math.round(100 * uses / Math.max(1, allTexts))}%). ` +
+    `“In use” gives the years between which 90% of the dated uses fall; a stamp used only in a short span can help date a photograph without a date. Showing ${fmtN(Math.min(rows.length, 200))} of ${fmtN(rows.length)}.`;
+  document.getElementById("st-table").innerHTML = rows.length ? `<table class="data-table compact"><thead><tr><th>Text (most common form)</th><th>Type</th><th style="text-align:right">Records</th><th>In use</th><th style="text-align:right">Undated</th></tr></thead><tbody>` +
+    rows.slice(0, 200).map((t, i) => `<tr class="st-row" data-i="${formulaTemplates.indexOf(t)}" tabindex="0"><td class="st-text">${esc(t.text.length > 140 ? t.text.slice(0, 140) + "…" : t.text)}${t.variants > 1 ? ` <span class="muted-note">· ${fmtN(t.variants)} variants</span>` : ""}</td><td>${esc(t.type.replace(/_/g, " "))}</td><td style="text-align:right">${fmtN(t.records.size)}</td><td>${t.p5 ? (t.p5 === t.p95 ? t.p5 : `${t.p5}–${t.p95}`) : "—"}</td><td style="text-align:right">${fmtN(t.undated.size)}</td></tr>`).join("") + "</tbody></table>"
+    : `<div class="empty-inline">No stamps or formulae match.</div>`;
+  document.querySelectorAll("#st-table .st-row").forEach(tr => {
+    const open = () => showStamp(formulaTemplates[+tr.dataset.i], tr);
+    tr.addEventListener("click", open);
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+  });
+}
+
+function showStamp(t, tr) {
+  document.querySelectorAll("#st-table .st-row.active").forEach(r => r.classList.remove("active"));
+  if (tr) tr.classList.add("active");
+  const decades = {};
+  t.years.forEach(y => { const d = Math.floor(y / 10) * 10; decades[d] = (decades[d] || 0) + 1; });
+  const ds = Object.keys(decades).map(Number).sort((a, b) => a - b), maxD = Math.max(1, ...Object.values(decades));
+  const words = t.key.split(" ").filter(w => w !== "#").slice(0, 4).join(" ");
+  const undated = [...t.undated];
+  const box = document.getElementById("st-detail");
+  box.innerHTML = `<div class="card-head" style="margin-bottom:10px">${esc(t.text.slice(0, 80))}${t.text.length > 80 ? "…" : ""}</div>
+    <p class="muted-note">${fmtN(t.uses)} uses on ${fmtN(t.records.size)} records, mostly as ${esc(t.type.replace(/_/g, " "))}. ${t.dated ? `Dated uses run from ${t.first} to ${t.last}; 90% fall between ${t.p5} and ${t.p95}.` : "None of its uses is dated."}</p>
+    ${ds.length ? `<div class="decade-bars">${ds.map(d => `<div class="decade-bar" title="${d}s: ${decades[d]}"><i style="height:${Math.max(4, 100 * decades[d] / maxD)}%"></i><span>${String(d).slice(2)}s</span></div>`).join("")}</div>` : ""}
+    ${t.variants > 1 ? `<div class="section-head">Forms (${fmtN(t.variants)})</div><ul class="variant-list">${[...t.originals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([o, n]) => `<li>${esc(o.slice(0, 160))} <span class="muted-note">×${fmtN(n)}</span></li>`).join("")}</ul>` : ""}
+    <div class="section-head">Examples</div>
+    <div class="id-chips">${t.examples.map(id => `<span class="ctx-id" data-id="${esc(id)}" onclick="showRecordModal(this.dataset.id)">${esc(id)}</span>`).join("")}</div>
+    ${undated.length ? `<div class="section-head">Undated photographs with this ${t.type === "rubber_stamp" ? "stamp" : "text"} (${fmtN(undated.length)})</div>
+      <p class="muted-note">${t.dated >= 10 && t.p95 - t.p5 <= 10 ? `Its dated uses suggest these were probably made between <strong>${t.p5} and ${t.p95}</strong>.` : "Its dated uses are spread too widely to suggest a date."}</p>
+      <div class="id-chips">${undated.slice(0, 40).map(id => `<span class="ctx-id" data-id="${esc(id)}" onclick="showRecordModal(this.dataset.id)">${esc(id)}</span>`).join("")}${undated.length > 40 ? `<span class="muted-note">and ${fmtN(undated.length - 40)} more</span>` : ""}</div>` : ""}
+    ${words ? `<p style="margin-top:12px"><button class="ta-btn secondary" onclick="openInKWIC(${jsArg(words)})">Search “${esc(words)}” in context</button></p>` : ""}`;
+  box.hidden = false;
+  if (window.innerWidth < 900) box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function exportStamps() {
+  if (!formulaTemplates) buildFormulaTemplates();
+  downloadCSV("stamps_and_formulae.csv", [["text", "normalised", "type", "records", "uses", "variants", "first_year", "last_year", "p5_year", "p95_year", "undated_records"],
+    ...formulaTemplates.map(t => [t.text, t.key, t.type, t.records.size, t.uses, t.variants, t.first || "", t.last || "", t.p5 || "", t.p95 || "", t.undated.size])]);
+}
+
+function downloadCSV(name, rows) {
+  const q = v => { const s = String(v ?? ""); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const url = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function exportWords() {
+  downloadCSV("common_words.csv", [["rank", "word", "count"], ...sortedWordsArray.map((w, i) => [i + 1, w.word, w.count])]);
+}
+
+function thumbUrl(u) { return String(u).replace(/\/large_(?!thumbnail)/, "/medium_thumbnail_"); }
+
+function loadImages(id, ctx) {
+  const imgs = (window.__imgSets || {})[id] || [], box = document.getElementById(id);
+  if (!box) return;
+  const maxH = ctx === "modal" ? "260px" : "150px";
+  box.innerHTML = `<div class="img-grid">${imgs.map((u, i) => `<figure><a href="${esc(u)}" target="_blank" rel="noopener" title="Open the full-size image"><img src="${esc(thumbUrl(u))}" data-full="${esc(u)}" alt="${esc(imgLabel(u, i))}" style="max-height:${maxH}" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.closest('figure').style.display='none'}"></a><figcaption>${esc(imgLabel(u, i))} · <a href="${esc(u)}" target="_blank" rel="noopener">full size ↗</a></figcaption></figure>`).join("")}</div>`;
+}
+
+loadSavedStopwords();
 </script>
 <script>
 // Data Hub: load every structured (v6) record as the first dataset.
